@@ -206,11 +206,11 @@ def cat(
 def copy(
     in_path: str,
     out_path: str,
-    ignore_existing=False,
-    show_progress=True,
+    ignore_existing: bool = False,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
+    args = None,
+    pbar = None,
 ):
     """
     Copies a file or a directory from a src path to a destination path.
@@ -241,8 +241,8 @@ def copy(
 def copyto(
     in_path: str,
     out_path: str,
-    ignore_existing=False,
-    show_progress=True,
+    ignore_existing: bool = False,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
     args=None,
     pbar=None,
@@ -276,8 +276,8 @@ def copyto(
 def move(
     in_path: str,
     out_path: str,
-    ignore_existing=False,
-    show_progress=True,
+    ignore_existing: bool = False,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
     args=None,
     pbar=None,
@@ -311,8 +311,8 @@ def move(
 def moveto(
     in_path: str,
     out_path: str,
-    ignore_existing=False,
-    show_progress=True,
+    ignore_existing: bool = False,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
     args=None,
     pbar=None,
@@ -346,15 +346,15 @@ def moveto(
 def sync(
     src_path: str,
     dest_path: str,
-    show_progress=True,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
     args=None,
     pbar=None,
 ):
     """
     Sync the source to the destination, changing the destination only. Doesn't transfer files that are identical on source and destination, testing by size and modification time or MD5SUM.
-    :param in_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param out_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
+    :param src_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
+    :param dest_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
     :param show_progress: If true, show a progressbar.
     :param listener: An event-listener that is called with every update of rclone.
     :param args: List of additional arguments/ flags.
@@ -422,7 +422,7 @@ def delete(path: str, args=None):
 def link(
     path: str,
     expire: Union[str, None] = None,
-    unlink=False,
+    unlink: bool = False,
     args=None,
 ) -> str:
     """
@@ -453,8 +453,8 @@ def link(
 def ls(
     path: str,
     max_depth: Union[int, None] = None,
-    dirs_only=False,
-    files_only=False,
+    dirs_only: bool = False,
+    files_only: bool = False,
     args=None,
 ) -> List[Dict[str, Union[int, str]]]:
     """
@@ -530,7 +530,7 @@ def tree(
 def hash(
     hash: Union[str, HashTypes],
     path: str,
-    download=False,
+    download: bool = False,
     checkfile: Optional[str] = None,
     output_file: Optional[str] = None,
     args: List[str] = None,
@@ -699,7 +699,7 @@ def check(
 
 @__check_installed
 def version(
-    check=False,
+    check: bool = False,
     args: List[str] = None,
 ) -> Union[str, Tuple[str]]:
     """Get the rclone version number.
@@ -743,8 +743,8 @@ def _rclone_transfer_operation(
     out_path: str,
     command: str,
     command_descr: str,
-    ignore_existing=False,
-    show_progress=True,
+    ignore_existing: bool = False,
+    show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
     args=None,
     pbar=None,
