@@ -42,7 +42,7 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add -A
-          git diff-index --quiet HEAD || (git commit -a -m "Updated rclone remote & hash types" --allow-empty)
+          git diff-index --quiet HEAD || (git commit -a -m "fix: update rclone remote and hash types" --allow-empty)
 
       - name: push changes
         uses: ad-m/github-push-action@v0.8.0
