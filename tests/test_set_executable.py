@@ -116,6 +116,25 @@ def custom_config(tmp_path):
     utils.Config().config_path = config_file
 
 
+def test_set_config_file_after_other_calls(tmp_path):
+    """Test that the config file can be set and changed at any time, not only by the first call."""
+    config_files = []
+    for name in ("first", "second"):
+        config_file = tmp_path / f"{name}.conf"
+        config_file.write_text(f"[{name}]\ntype = local\n")
+        config_files.append(config_file)
+
+    # both calls already create the shared Config object
+    rclone.set_executable_file("rclone", validate=False)
+    rclone.version()
+
+    rclone.set_config_file(config_files[0])
+    assert rclone.get_remotes() == ["first:"]
+
+    rclone.set_config_file(config_files[1])
+    assert rclone.get_remotes() == ["second:"]
+
+
 def test_command_with_spaces_in_paths(CUSTOM_PATH, custom_config):
     """Test that regular commands work if the executable and config paths contain spaces."""
     rclone.set_executable_file(CUSTOM_PATH)
