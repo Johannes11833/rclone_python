@@ -31,8 +31,11 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
+    # the workflow file name and environment have to match the trusted publisher on PyPI
+    environment: pypi
     permissions:
       contents: read
+      id-token: write # required for trusted publishing
     steps:
       - uses: actions/checkout@v3
         with:
@@ -49,6 +52,3 @@ jobs:
         run: python -m build
       - name: Publish package to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          user: __token__
-          password: ${{ secrets.PYPI_API_TOKEN }}
