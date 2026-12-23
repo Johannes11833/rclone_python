@@ -21,9 +21,6 @@ jobs:
           python-version: ${{ env.python_version }}    
       - name: Install the rclone software
         run: sudo -v ; curl https://rclone.org/install.sh | sudo bash
-      - name: Setup s3 test-server and rclone
-        run: |
-            ./launch_test_server.sh
       - name: Set timezone
         run: |
             sudo timedatectl set-timezone ${{ env.timezone }}
