@@ -1,78 +1,16 @@
+import shutil
 import pytest
-import platform
-import zipfile
-import tarfile
-import urllib.request
-import os
 from unittest.mock import patch, MagicMock
 from rclone_python import rclone, utils
 
 
 @pytest.fixture(scope="module")
 def CUSTOM_PATH(tmp_path_factory):
-    """Download and extract rclone binary to a temporary directory."""
-    # Create a temporary directory for the rclone binary
-    temp_dir = tmp_path_factory.mktemp("rclone_bin")
+    """Copy the installed rclone binary to a custom location outside of PATH."""
+    installed = shutil.which("rclone")
+    assert installed is not None, "rclone must be installed to run the tests"
 
-    # Determine platform and architecture
-    system = platform.system().lower()
-    machine = platform.machine().lower()
-
-    # Map architecture names
-    if machine in ("x86_64", "amd64"):
-        arch = "amd64"
-    elif machine in ("aarch64", "arm64"):
-        arch = "arm64"
-    elif machine in ("i386", "i686", "x86"):
-        arch = "386"
-    else:
-        arch = "amd64"  # Default to amd64
-
-    # Determine download URL and file extension
-    if system == "windows":
-        os_name = "windows"
-        ext = "zip"
-        exe_name = "rclone.exe"
-    elif system == "darwin":
-        os_name = "osx"
-        ext = "zip"
-        exe_name = "rclone"
-    else:
-        os_name = "linux"
-        ext = "zip"
-        exe_name = "rclone"
-
-    # Download URL for latest stable version
-    download_url = f"https://downloads.rclone.org/rclone-current-{os_name}-{arch}.{ext}"
-    archive_path = temp_dir / f"rclone.{ext}"
-
-    # Download the archive
-    print(f"Downloading rclone from {download_url}...")
-    urllib.request.urlretrieve(download_url, archive_path)
-
-    # Extract the archive
-    print(f"Extracting rclone to {temp_dir}...")
-    if ext == "zip":
-        with zipfile.ZipFile(archive_path, "r") as zip_ref:
-            zip_ref.extractall(temp_dir)
-    else:
-        with tarfile.open(archive_path, "r:gz") as tar_ref:
-            tar_ref.extractall(temp_dir)
-
-    # Find the extracted rclone binary
-    # The archive extracts to a folder like "rclone-v1.xx.x-os-arch"
-    for item in temp_dir.iterdir():
-        if item.is_dir() and item.name.startswith("rclone"):
-            binary_path = item / exe_name
-            if binary_path.exists():
-                # Make executable on Unix systems
-                if system != "windows":
-                    os.chmod(binary_path, 0o755)
-                print(f"Rclone binary available at: {binary_path}")
-                yield str(binary_path)
-                return
-
-    raise FileNotFoundError("Could not find rclone binary in extracted archive")
+    return shutil.copy(installed, tmp_path_factory.mktemp("rclone_bin"))
 
 
 @pytest.fixture(autouse=True)

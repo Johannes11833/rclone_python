@@ -1,5 +1,8 @@
 from pathlib import Path
+import socket
+import subprocess
 import tempfile
+import time
 import uuid
 import pytest
 from rclone_python import rclone, utils
@@ -19,10 +22,70 @@ class TestSetup:
         self.tmp_local_file_size_mb = tmp_local_file_size_mb
 
 
-@pytest.fixture(scope="session")
-def default_test_setup():
+def wait_for_server(process: subprocess.Popen, port: int, log_file: Path):
+    # wait until the server accepts connections
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and process.poll() is None:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            return
+        except OSError:
+            time.sleep(0.05)
+
+    raise RuntimeError(f"S3 test server failed to start:\n{log_file.read_text()}")
+
+
+@pytest.fixture(scope="module")
+def s3_test_server(tmp_path_factory):
+    # starts a new, empty S3 server for every test file and yields the name of its remote.
+    # a temporary rclone config is used, so the config of the user is not modified.
+    remote_name = "test_server_s3"
+    access_key, secret_key = "testaccesskey", "testsecretkey"
+
+    tmp_dir = tmp_path_factory.mktemp("s3_test_server")
+    data_dir = tmp_dir / "data"
+    data_dir.mkdir()
+    log_file = tmp_dir / "server.log"
+    config_file = tmp_dir / "rclone.conf"
+
+    # let the os choose a free port
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+
+    config_file.write_text(
+        f"[{remote_name}]\n"
+        "type = s3\n"
+        "provider = Rclone\n"
+        f"access_key_id = {access_key}\n"
+        f"secret_access_key = {secret_key}\n"
+        f"endpoint = http://127.0.0.1:{port}\n"
+        "region = us-east-1\n"
+        # recommended by the rclone docs when using "rclone serve s3"
+        "use_multipart_uploads = false\n"
+    )
+
+    with pytest.MonkeyPatch.context() as mp, open(log_file, "w") as log:
+        mp.setenv("RCLONE_CONFIG", str(config_file))
+        process = subprocess.Popen(
+            ["rclone", "serve", "s3", str(data_dir)]
+            + ["--addr", f"127.0.0.1:{port}"]
+            + ["--auth-key", f"{access_key},{secret_key}"],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            wait_for_server(process, port, log_file)
+            yield remote_name
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+@pytest.fixture(scope="module")
+def default_test_setup(s3_test_server):
     return TestSetup(
-        remote_name="test_server_s3",
+        remote_name=s3_test_server,
         remote_test_dir_rel="testdir",
         local_test_txt_file="tests/data/lorem.txt",
     )
