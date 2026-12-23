@@ -62,6 +62,19 @@ def args2string(args: List[str]) -> str:
     return ""
 
 
+def get_base_command() -> str:
+    """Returns the start of every rclone command: the executable and, if set by the user, the config file.
+    Both paths are quoted as they might contain spaces."""
+    config = Config()
+    base_command = f'"{config.executable_path}"'
+
+    # without this flag, the default rclone config path is used
+    if config.config_path is not None:
+        base_command += f' --config="{config.config_path}"'
+
+    return base_command
+
+
 def run_rclone_cmd(
     command: str,
     args: List[str] = (),
@@ -69,21 +82,9 @@ def run_rclone_cmd(
     encoding="utf-8",
     raise_errors: bool = True,
 ) -> Union[Tuple[str, str], Tuple[int, str, str]]:
-    # Set the config path if defined by the user,
-    # otherwise the default rclone config path is used:
-    config = Config()
-
-    # Use custom executable path if defined, otherwise use default "rclone"
-    executable = config.executable_path
-
-    if config.config_path is not None:
-        base_command = f"{executable} --config={config.config_path}"
-    else:
-        base_command = executable
-
     # add optional arguments and flags to the command
     args_str = args2string(args)
-    full_command = f"{base_command} {command} {args_str}"
+    full_command = f"{get_base_command()} {command} {args_str}"
 
     logger.debug(f"Running command: {full_command}")
 
@@ -139,17 +140,6 @@ def rclone_progress(
     subprocesses = {}
     errors = []
 
-    # Set the config path if defined by the user,
-    # otherwise the default rclone config path is used:
-    config = Config()
-
-    executable = config.executable_path
-
-    if config.config_path is not None:
-        base_command = f'{executable} --config="{config.config_path}"'
-    else:
-        base_command = executable
-
     if show_progress:
         if pbar is None:
             pbar = create_progress_bar()
@@ -157,7 +147,7 @@ def rclone_progress(
         total_progress_id = pbar.add_task(pbar_title, total=None)
 
     process = subprocess.Popen(
-        args=f"{base_command} {command}",
+        args=f"{get_base_command()} {command}",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         shell=True,
