@@ -1,4 +1,6 @@
+from pathlib import Path
 import shutil
+import subprocess
 import pytest
 from unittest.mock import patch, MagicMock
 from rclone_python import rclone, utils
@@ -6,11 +8,12 @@ from rclone_python import rclone, utils
 
 @pytest.fixture(scope="module")
 def CUSTOM_PATH(tmp_path_factory):
-    """Copy the installed rclone binary to a custom location outside of PATH."""
+    """Copy the installed rclone binary to a custom location outside of PATH.
+    The path contains a space to check that it is quoted correctly."""
     installed = shutil.which("rclone")
     assert installed is not None, "rclone must be installed to run the tests"
 
-    return shutil.copy(installed, tmp_path_factory.mktemp("rclone_bin"))
+    return shutil.copy(installed, tmp_path_factory.mktemp("rclone bin"))
 
 
 @pytest.fixture(autouse=True)
@@ -103,3 +106,38 @@ def test_executable_used_in_command(CUSTOM_PATH):
 
         # Verify the custom executable is in the command
         assert CUSTOM_PATH in executed_command
+
+
+@pytest.fixture
+def custom_config(tmp_path):
+    """Use a config file with a space in its path that contains a single local remote."""
+    config_file = tmp_path / "my rclone.conf"
+    config_file.write_text("[my_local]\ntype = local\n")
+    utils.Config().config_path = config_file
+
+
+def test_command_with_spaces_in_paths(CUSTOM_PATH, custom_config):
+    """Test that regular commands work if the executable and config paths contain spaces."""
+    rclone.set_executable_file(CUSTOM_PATH)
+
+    assert rclone.get_remotes() == ["my_local:"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [rclone.copy, rclone.copyto, rclone.sync, rclone.move, rclone.moveto],
+)
+def test_transfer_with_custom_executable(CUSTOM_PATH, custom_config, tmp_path, command):
+    """Test that transfers use the custom executable and work with spaces in paths."""
+    rclone.set_executable_file(CUSTOM_PATH)
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "file.txt").write_text("some text")
+    destination = tmp_path / "destination"
+
+    with patch.object(utils.subprocess, "Popen", wraps=subprocess.Popen) as popen_spy:
+        command(f"my_local:{source}", destination, show_progress=False)
+
+    assert popen_spy.call_args[1]["args"].startswith(f'"{CUSTOM_PATH}" ')
+    assert Path(destination, "file.txt").read_text() == "some text"

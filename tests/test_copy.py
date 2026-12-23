@@ -45,11 +45,11 @@ def create_local_file(
 @pytest.mark.parametrize(
     "wrapper_command,rclone_command",
     [
-        (rclone.copy, "rclone copy"),
-        (rclone.copyto, "rclone copyto"),
-        (rclone.sync, "rclone sync"),
-        (rclone.move, "rclone move"),
-        (rclone.moveto, "rclone moveto"),
+        (rclone.copy, '"rclone" copy '),
+        (rclone.copyto, '"rclone" copyto '),
+        (rclone.sync, '"rclone" sync '),
+        (rclone.move, '"rclone" move '),
+        (rclone.moveto, '"rclone" moveto '),
     ],
 )
 def test_rclone_command_called(wrapper_command: Callable, rclone_command: str):
