@@ -1,0 +1,15 @@
+# Changelog
+
+## [0.1.26](https://github.com/Johannes11833/rclone_python/compare/v0.1.25...v0.1.26) (2026-12-23)
+
+
+### Features
+
+* **rclone:** add bool type to function prototypes ([#77](https://github.com/Johannes11833/rclone_python/issues/77)) ([459f396](https://github.com/Johannes11833/rclone_python/commit/459f3967c4159b1b4972122e4d8b22577b179900))
+
+
+### Bug Fixes
+
+* always apply the config file set by set_config_file ([#80](https://github.com/Johannes11833/rclone_python/issues/80)) ([ebb9331](https://github.com/Johannes11833/rclone_python/commit/ebb93315a7dc75171cbc26bc7e4702803bdb5490))
+* quote the executable and config paths ([#79](https://github.com/Johannes11833/rclone_python/issues/79)) ([3bac33e](https://github.com/Johannes11833/rclone_python/commit/3bac33ef6394cfd1487a95b86eadc1a83ecd33b3))
+* use configured executable during file transfer operations ([#76](https://github.com/Johannes11833/rclone_python/issues/76)) ([1b79c7f](https://github.com/Johannes11833/rclone_python/commit/1b79c7f4e2c6928bead791b60393138db6eff9e2))
