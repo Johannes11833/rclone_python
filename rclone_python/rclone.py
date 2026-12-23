@@ -27,7 +27,8 @@ def __check_installed(func):
 
 def set_config_file(config_file: str):
     """Change the config file used by this wrapper."""
-    utils.Config(config_file)
+    config = utils.Config()
+    config.config_path = config_file
 
 
 def set_executable_file(executable_file: str, validate: bool = True):
@@ -209,8 +210,8 @@ def copy(
     ignore_existing: bool = False,
     show_progress: bool = True,
     listener: Callable[[Dict], None] = None,
-    args = None,
-    pbar = None,
+    args=None,
+    pbar=None,
 ):
     """
     Copies a file or a directory from a src path to a destination path.
