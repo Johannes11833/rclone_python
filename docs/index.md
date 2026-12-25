@@ -1,0 +1,147 @@
+API reference of [rclone-python](https://github.com/Johannes11833/rclone_python), a Python wrapper for [rclone](https://rclone.org/).
+
+```shell
+pip install rclone-python
+```
+
+```python
+from rclone_python import rclone
+
+rclone.copy("data", "onedrive:data")
+```
+
+Paths on a remote are written as `remote_name:path`, all other paths are local.
+
+## Functions
+
+All functions are part of `rclone_python.rclone`.
+
+| Topic | Functions |
+|---|---|
+| **Transfer files** | [`copy`](rclone_python/rclone.html#copy), [`copyto`](rclone_python/rclone.html#copyto), [`move`](rclone_python/rclone.html#move), [`moveto`](rclone_python/rclone.html#moveto), [`sync`](rclone_python/rclone.html#sync) |
+| **Manage files** | [`ls`](rclone_python/rclone.html#ls), [`tree`](rclone_python/rclone.html#tree), [`cat`](rclone_python/rclone.html#cat), [`size`](rclone_python/rclone.html#size), [`mkdir`](rclone_python/rclone.html#mkdir), [`delete`](rclone_python/rclone.html#delete), [`purge`](rclone_python/rclone.html#purge), [`link`](rclone_python/rclone.html#link), [`hash`](rclone_python/rclone.html#hash), [`check`](rclone_python/rclone.html#check) |
+| **Remotes** | [`create_remote`](rclone_python/rclone.html#create_remote), [`get_remotes`](rclone_python/rclone.html#get_remotes), [`check_remote_existing`](rclone_python/rclone.html#check_remote_existing), [`about`](rclone_python/rclone.html#about) |
+| **rclone and settings** | [`is_installed`](rclone_python/rclone.html#is_installed), [`version`](rclone_python/rclone.html#version), [`set_config_file`](rclone_python/rclone.html#set_config_file), [`set_executable_file`](rclone_python/rclone.html#set_executable_file), [`set_log_level`](rclone_python/rclone.html#set_log_level) |
+
+## Types and errors
+
+- [`RemoteTypes`](rclone_python/remote_types.html#RemoteTypes): the storage providers for `create_remote`
+- [`HashTypes`](rclone_python/hash_types.html#HashTypes): the algorithms for `hash`
+- [`RcloneException`](rclone_python/utils.html#RcloneException): raised when a rclone command fails
+
+## Examples
+
+### Create a remote
+
+Options of the provider can be passed as additional arguments. Their names are listed in the [rclone docs](https://rclone.org/overview/) of each provider.
+
+```python
+from rclone_python import rclone
+from rclone_python.remote_types import RemoteTypes
+
+rclone.create_remote(
+    "my_s3",
+    RemoteTypes.s3,
+    provider="AWS",
+    region="eu-central-1",
+    access_key_id="YOUR_ACCESS_KEY",
+    secret_access_key="YOUR_SECRET_KEY",
+)
+```
+
+Many providers, like OneDrive or Google Drive, also support your own `client_id` and `client_secret`.
+
+### Customize the progress bar
+
+All transfer functions accept your own rich progress bar with the [columns](https://rich.readthedocs.io/en/stable/progress.html#columns) of your choice.
+
+```python
+from rclone_python import rclone
+from rich.progress import (
+    BarColumn,
+    Progress,
+    TaskProgressColumn,
+    TextColumn,
+    TransferSpeedColumn,
+)
+
+pbar = Progress(
+    TextColumn("[progress.description]{task.description}"),
+    BarColumn(),
+    TaskProgressColumn(),
+    TransferSpeedColumn(),
+)
+
+rclone.copy("data", "onedrive:data", pbar=pbar)
+```
+
+```console
+Copying data to onedrive:data ━━━━━━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  17% 11.2 MB/s
+ ├─video1.mp4                 ━━━━━━━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━  38% 4.2 MB/s
+ ├─video2.mp4                 ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   5% 3.6 MB/s
+ └─another.mp4                ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   4% 3.4 MB/s
+```
+
+### Compare two folders
+
+```python
+from rclone_python import rclone
+
+matching, files = rclone.check("data", "onedrive:data")
+```
+
+`matching` is `True` if all files are identical. `files` contains a symbol and the path of every file, e.g. `[("=", "video1.mp4"), ("*", "video2.mp4")]`:
+
+| Symbol | Meaning |
+|---|---|
+| `=` | Identical |
+| `*` | Different |
+| `+` | Only in the source |
+| `-` | Only in the destination |
+| `!` | Could not be read or hashed |
+
+### Generate hashes
+
+```python
+from rclone_python import rclone
+from rclone_python.hash_types import HashTypes
+
+# a dictionary with the hash of every file, or only the hash if there is just one file
+hashes = rclone.hash(HashTypes.sha1, "onedrive:data")
+```
+
+### Handle errors
+
+```python
+from rclone_python import rclone
+from rclone_python.utils import RcloneException
+
+try:
+    rclone.copy("does_not_exist", "onedrive:data")
+except RcloneException as e:
+    print(e.description)
+    print(e.error_msg)  # the error message of rclone
+```
+
+### Change the settings
+
+```python
+import logging
+from rclone_python import rclone
+
+# use a different config file for all following commands
+rclone.set_config_file("my_rclone.conf")
+
+# use a specific rclone executable instead of the installed one
+rclone.set_executable_file("/opt/rclone/rclone")
+
+# also log the executed commands and the raw progress of rclone
+rclone.set_log_level(logging.DEBUG)
+```
+
+## More
+
+- [Examples for additional flags and progress updates](https://github.com/Johannes11833/rclone_python#examples-)
+- [Handling untrusted input](https://github.com/Johannes11833/rclone_python#security-untrusted-input-)
+- [Changelog](https://github.com/Johannes11833/rclone_python/blob/master/CHANGELOG.md)
+- [Flags of rclone](https://rclone.org/flags/) for the `args` parameter

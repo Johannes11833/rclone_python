@@ -1,0 +1,25 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Install docs dependencies",
+            "type": "process",
+            "command": "${command:python.interpreterPath}",
+            "args": ["-m", "pip", "install", "-q", "-r", "requirements.txt", "pdoc"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "hide": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Build docs",
+            "detail": "Generates the API reference in build/docs",
+            "type": "process",
+            "command": "${command:python.interpreterPath}",
+            "args": ["docs/build.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "Install docs dependencies",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": []
+        }
+    ]
+}

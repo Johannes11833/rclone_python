@@ -2,6 +2,7 @@
 
 [![PyPI version](https://badge.fury.io/py/rclone-python.svg)](https://badge.fury.io/py/rclone-python)
 [![Tests](https://github.com/Johannes11833/rclone_python/actions/workflows/run_tests.yml/badge.svg?branch=master)](https://github.com/Johannes11833/rclone_python/actions/workflows/run_tests.yml)
+[![Docs](https://img.shields.io/badge/Docs-API_reference-blue.svg)](https://johannes11833.github.io/rclone_python/)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
 
 Use [rclone](https://rclone.org/) from Python: copy, sync and manage files on more than 70 cloud storage providers, with live progress for every file.
@@ -47,6 +48,8 @@ Paths on a remote are written as `remote_name:path`, all other paths are local.
 
 ## Overview
 
+All parameters are described in the [API reference](https://johannes11833.github.io/rclone_python/).
+
 | Function | Description |
 |---|---|
 | **Transfer files** | |
@@ -79,26 +82,6 @@ Paths on a remote are written as `remote_name:path`, all other paths are local.
 | `set_log_level(level)` | Change the log level |
 
 ## Examples 💡
-
-### Create a remote
-
-Options of the provider can be passed as additional arguments. Their names are listed in the [rclone docs](https://rclone.org/overview/) of each provider.
-
-```python
-from rclone_python import rclone
-from rclone_python.remote_types import RemoteTypes
-
-rclone.create_remote(
-    "my_s3",
-    RemoteTypes.s3,
-    provider="AWS",
-    region="eu-central-1",
-    access_key_id="YOUR_ACCESS_KEY",
-    secret_access_key="YOUR_SECRET_KEY",
-)
-```
-
-Many providers, like OneDrive or Google Drive, also support your own `client_id` and `client_secret`.
 
 ### Copy with additional flags
 
@@ -133,93 +116,7 @@ def on_update(update):
 rclone.copy("data", "onedrive:data", listener=on_update, show_progress=False)
 ```
 
-### Customize the progress bar
-
-All transfer functions accept your own rich progress bar with the [columns](https://rich.readthedocs.io/en/stable/progress.html#columns) of your choice.
-
-```python
-from rclone_python import rclone
-from rich.progress import (
-    BarColumn,
-    Progress,
-    TaskProgressColumn,
-    TextColumn,
-    TransferSpeedColumn,
-)
-
-pbar = Progress(
-    TextColumn("[progress.description]{task.description}"),
-    BarColumn(),
-    TaskProgressColumn(),
-    TransferSpeedColumn(),
-)
-
-rclone.copy("data", "onedrive:data", pbar=pbar)
-```
-
-```console
-Copying data to onedrive:data ━━━━━━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  17% 11.2 MB/s
- ├─video1.mp4                 ━━━━━━━━━━━━━━━╺━━━━━━━━━━━━━━━━━━━━━━━━  38% 4.2 MB/s
- ├─video2.mp4                 ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   5% 3.6 MB/s
- └─another.mp4                ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   4% 3.4 MB/s
-```
-
-### Compare two folders
-
-```python
-from rclone_python import rclone
-
-matching, files = rclone.check("data", "onedrive:data")
-```
-
-`matching` is `True` if all files are identical. `files` contains a symbol and the path of every file, e.g. `[("=", "video1.mp4"), ("*", "video2.mp4")]`:
-
-| Symbol | Meaning |
-|---|---|
-| `=` | Identical |
-| `*` | Different |
-| `+` | Only in the source |
-| `-` | Only in the destination |
-| `!` | Could not be read or hashed |
-
-### Generate hashes
-
-```python
-from rclone_python import rclone
-from rclone_python.hash_types import HashTypes
-
-# a dictionary with the hash of every file, or only the hash if there is just one file
-hashes = rclone.hash(HashTypes.sha1, "onedrive:data")
-```
-
-### Handle errors
-
-```python
-from rclone_python import rclone
-from rclone_python.utils import RcloneException
-
-try:
-    rclone.copy("does_not_exist", "onedrive:data")
-except RcloneException as e:
-    print(e.description)
-    print(e.error_msg)  # the error message of rclone
-```
-
-### Change the settings
-
-```python
-import logging
-from rclone_python import rclone
-
-# use a different config file for all following commands
-rclone.set_config_file("my_rclone.conf")
-
-# use a specific rclone executable instead of the installed one
-rclone.set_executable_file("/opt/rclone/rclone")
-
-# also log the executed commands and the raw progress of rclone
-rclone.set_log_level(logging.DEBUG)
-```
+More examples are in the [docs](https://johannes11833.github.io/rclone_python/rclone_python.html#examples), e.g. how to create remotes, customize the progress bar and handle errors.
 
 ## Security: untrusted input 🔒
 
