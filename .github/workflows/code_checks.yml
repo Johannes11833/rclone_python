@@ -1,4 +1,4 @@
-name: Formatting
+name: Code checks
 on: 
   push:
     branches:
@@ -20,3 +20,18 @@ jobs:
         run: pip install black
       - name: Check files using the black formatter
         run: black --check --diff .
+  pyright:
+    name: Check type hints (pyright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest setuptools pyright
+      - name: Check the type hints using pyright
+        run: pyright
