@@ -1,4 +1,4 @@
-name: update rclone remote and hash types
+name: Update rclone types
 
 on:
   schedule:

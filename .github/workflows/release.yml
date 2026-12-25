@@ -1,4 +1,4 @@
-name: release
+name: Release
 
 # Keeps a release pull request with the next version and changelog up to date.
 # Merging that pull request creates the tag and GitHub release and publishes to PyPI.
