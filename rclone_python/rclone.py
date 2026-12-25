@@ -4,7 +4,7 @@ import re
 from functools import wraps
 from shutil import which
 import tempfile
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, cast
 
 from rich.progress import Progress
 
@@ -13,8 +13,11 @@ from rclone_python.hash_types import HashTypes
 from rclone_python.remote_types import RemoteTypes
 from rclone_python.logs import logger
 
+# tells type checkers that decorated functions keep their signature
+F = TypeVar("F", bound=Callable[..., Any])
 
-def __check_installed(func):
+
+def __check_installed(func: F) -> F:
     @wraps(func)
     def wrapper(*args, **kwargs):
         if not is_installed():
@@ -24,24 +27,26 @@ def __check_installed(func):
 
         return func(*args, **kwargs)
 
-    return wrapper
+    return cast(F, wrapper)
 
 
-def set_config_file(config_file: str) -> None:
+def set_config_file(config_file: Union[str, Path]) -> None:
     """Change the config file used by this wrapper.
 
     Args:
-        config_file (str): The path to the rclone config file.
+        config_file (Union[str, Path]): The path to the rclone config file.
     """
     config = utils.Config()
     config.config_path = config_file
 
 
-def set_executable_file(executable_file: str, validate: bool = True) -> None:
+def set_executable_file(
+    executable_file: Union[str, Path], validate: bool = True
+) -> None:
     """Change the rclone executable path used by this wrapper.
 
     Args:
-        executable_file (str): The path to the rclone executable.
+        executable_file (Union[str, Path]): The path to the rclone executable.
         validate (bool): If True, validates that the path exists. Defaults to True.
 
     Raises:
@@ -86,11 +91,11 @@ def is_installed() -> bool:
 
 
 @__check_installed
-def about(path: str) -> Dict:
+def about(path: Union[str, Path]) -> Dict:
     """Get the storage usage of a remote, e.g. the total, used and free space.
 
     Args:
-        path (str): The local or remote path to examine, e.g. 'remote_name:'.
+        path (Union[str, Path]): The local or remote path to examine, e.g. 'remote_name:'.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
@@ -176,13 +181,14 @@ def create_remote(
 
 @__check_installed
 def mkdir(
-    path: str,
+    path: Union[str, Path],
     args: Optional[List[str]] = None,
 ) -> None:
     """Create a folder if it doesn't already exist.
 
     Args:
-        path (str): The path of the folder to create. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the folder to create. Use 'remote_name:path_on_remote' for paths on
+            a remote.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
 
     Raises:
@@ -193,7 +199,7 @@ def mkdir(
 
 @__check_installed
 def cat(
-    path: str,
+    path: Union[str, Path],
     count: Optional[int] = None,
     head: Optional[int] = None,
     offset: Optional[int] = None,
@@ -203,7 +209,7 @@ def cat(
     """Read the contents of a file.
 
     Args:
-        path (str): The path of the file. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the file. Use 'remote_name:path_on_remote' for paths on a remote.
         count (int, optional): Only return this number of characters.
         head (int, optional): Only return the first characters.
         offset (int, optional): Start at this position, or count from the end if it is negative.
@@ -232,8 +238,8 @@ def cat(
 
 
 def copy(
-    in_path: str,
-    out_path: str,
+    in_path: Union[str, Path],
+    out_path: Union[str, Path],
     ignore_existing: bool = False,
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
@@ -245,8 +251,8 @@ def copy(
     Files that are identical in the source and destination are skipped. To rename a single file, use copyto instead.
 
     Args:
-        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
-        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        in_path (Union[str, Path]): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (Union[str, Path]): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
         ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
         show_progress (bool, optional): If True, show a progress bar.
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
@@ -275,8 +281,8 @@ def copy(
 
 
 def copyto(
-    in_path: str,
-    out_path: str,
+    in_path: Union[str, Path],
+    out_path: Union[str, Path],
     ignore_existing: bool = False,
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
@@ -289,8 +295,8 @@ def copyto(
     For folders, this is identical to copy.
 
     Args:
-        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
-        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        in_path (Union[str, Path]): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (Union[str, Path]): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
         ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
         show_progress (bool, optional): If True, show a progress bar.
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
@@ -319,8 +325,8 @@ def copyto(
 
 
 def move(
-    in_path: str,
-    out_path: str,
+    in_path: Union[str, Path],
+    out_path: Union[str, Path],
     ignore_existing: bool = False,
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
@@ -332,8 +338,8 @@ def move(
     The files are deleted from the source after they were transferred. To rename a single file, use moveto instead.
 
     Args:
-        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
-        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        in_path (Union[str, Path]): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (Union[str, Path]): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
         ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
         show_progress (bool, optional): If True, show a progress bar.
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
@@ -362,8 +368,8 @@ def move(
 
 
 def moveto(
-    in_path: str,
-    out_path: str,
+    in_path: Union[str, Path],
+    out_path: Union[str, Path],
     ignore_existing: bool = False,
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
@@ -376,8 +382,8 @@ def moveto(
     For folders, this is identical to move.
 
     Args:
-        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
-        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        in_path (Union[str, Path]): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (Union[str, Path]): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
         ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
         show_progress (bool, optional): If True, show a progress bar.
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
@@ -406,8 +412,8 @@ def moveto(
 
 
 def sync(
-    src_path: str,
-    dest_path: str,
+    src_path: Union[str, Path],
+    dest_path: Union[str, Path],
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
@@ -419,8 +425,8 @@ def sync(
     size and modification time or MD5SUM.
 
     Args:
-        src_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
-        dest_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        src_path (Union[str, Path]): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        dest_path (Union[str, Path]): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
         show_progress (bool, optional): If True, show a progress bar.
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
@@ -465,11 +471,11 @@ def get_remotes() -> List[str]:
 
 
 @__check_installed
-def purge(path: str, args: Optional[List[str]] = None) -> None:
+def purge(path: Union[str, Path], args: Optional[List[str]] = None) -> None:
     """Delete a folder and everything in it. Unlike with delete, the folders are removed as well.
 
     Args:
-        path (str): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
 
     Raises:
@@ -479,11 +485,11 @@ def purge(path: str, args: Optional[List[str]] = None) -> None:
 
 
 @__check_installed
-def delete(path: str, args: Optional[List[str]] = None) -> None:
+def delete(path: Union[str, Path], args: Optional[List[str]] = None) -> None:
     """Delete a file or all files in a folder and its subfolders. The folders themselves are not removed.
 
     Args:
-        path (str): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
 
     Raises:
@@ -494,7 +500,7 @@ def delete(path: str, args: Optional[List[str]] = None) -> None:
 
 @__check_installed
 def link(
-    path: str,
+    path: Union[str, Path],
     expire: Union[str, None] = None,
     unlink: bool = False,
     args: Optional[List[str]] = None,
@@ -502,7 +508,7 @@ def link(
     """Create, retrieve or remove a public link to a file or folder.
 
     Args:
-        path (str): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
         expire (str, optional): The time that the link will be valid, e.g. "7d" (not supported by all remotes).
         unlink (bool, optional): If True, remove an existing public link (not supported by all remotes).
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
@@ -528,7 +534,7 @@ def link(
 
 @__check_installed
 def ls(
-    path: str,
+    path: Union[str, Path],
     max_depth: Union[int, None] = None,
     dirs_only: bool = False,
     files_only: bool = False,
@@ -537,7 +543,7 @@ def ls(
     """List the files and folders in a folder.
 
     Args:
-        path (str): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        path (Union[str, Path]): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
         max_depth (int, optional): Also list the contents of subfolders up to this depth. By default, only the
             items directly in the folder are listed. Use the flag "--recursive" in args to list everything.
         dirs_only (bool, optional): If True, only return folders.
@@ -567,13 +573,13 @@ def ls(
 
 @__check_installed
 def size(
-    path: str,
+    path: Union[str, Path],
     args: Optional[List[str]] = None,
 ) -> Dict:
     """Returns the total size and number of objects in the path.
 
     Args:
-        path (str): The path to calculate the total size on.
+        path (Union[str, Path]): The path to calculate the total size on.
         args (List[str], optional): Optional additional list of flags.
 
     Returns:
@@ -587,13 +593,13 @@ def size(
 
 @__check_installed
 def tree(
-    path: str,
+    path: Union[str, Path],
     args: Optional[List[str]] = None,
 ) -> str:
     """Returns the contents of the remote path in a tree like fashion.
 
     Args:
-        path (str): The path from which the tree should be generated
+        path (Union[str, Path]): The path from which the tree should be generated
         args (List[str], optional): Optional additional list of flags.
 
     Returns:
@@ -606,17 +612,17 @@ def tree(
 @__check_installed
 def hash(
     hash: Union[str, HashTypes],
-    path: str,
+    path: Union[str, Path],
     download: bool = False,
-    checkfile: Optional[str] = None,
-    output_file: Optional[str] = None,
+    checkfile: Optional[Union[str, Path]] = None,
+    output_file: Optional[Union[str, Path]] = None,
     args: Optional[List[str]] = None,
 ) -> Union[None, str, bool, Dict[str, str], Dict[str, bool]]:
     """Produces a hashsum file for all the objects in the path.
 
     Args:
         hash (Union[str, HashTypes]): The hash algorithm to use, e.g. sha1. Depends on the backend used.
-        path (str): The path to the file/ folder to generate hashes for.
+        path (Union[str, Path]): The path to the file/ folder to generate hashes for.
         download (bool, optional): Download the file and hash it locally. Useful when the backend does not support the
             selected hash algorithm.
         checkfile (Optional[str], optional):  Validate hashes against a given SUM file instead of printing them.
@@ -701,9 +707,9 @@ def hash(
 
 @__check_installed
 def check(
-    source: str,
-    dest: str,
-    combined: Optional[str] = None,
+    source: Union[str, Path],
+    dest: Union[str, Path],
+    combined: Optional[Union[str, Path]] = None,
     size_only: bool = False,
     download: bool = False,
     one_way: bool = False,
@@ -712,9 +718,9 @@ def check(
     """Checks the files in the source and destination match.
 
     Args:
-        source (str): The source path.
-        dest (str): The destination path.
-        combined (str, optional): Path to the combined file. Defaults to None.
+        source (Union[str, Path]): The source path.
+        dest (Union[str, Path]): The destination path.
+        combined (Union[str, Path], optional): Path to the combined file. Defaults to None.
         size_only (bool, optional): Only compare the sizes not the hashes as well. Use this for a quick check. Defaults
             to False.
         download (bool, optional): Download the data from both remotes and check them against each other on the fly.
@@ -823,8 +829,8 @@ def version(
 
 @__check_installed
 def _rclone_transfer_operation(
-    in_path: str,
-    out_path: str,
+    in_path: Union[str, Path],
+    out_path: Union[str, Path],
     command: str,
     command_descr: str,
     ignore_existing: bool = False,
@@ -836,8 +842,8 @@ def _rclone_transfer_operation(
     """Executes the rclone transfer operation (e.g. copyto, move, ...) and displays the progress of every file.
 
     Args:
-        in_path (str): The source path to use. Specify the remote with 'remote_name:path_on_remote'
-        out_path (str): The destination path to use. Specify the remote with 'remote_name:path_on_remote'
+        in_path (Union[str, Path]): The source path to use. Specify the remote with 'remote_name:path_on_remote'
+        out_path (Union[str, Path]): The destination path to use. Specify the remote with 'remote_name:path_on_remote'
         command (str): The rclone command to execute (e.g. copyto)
         command_descr (str): The description to this command that should be displayed.
         ignore_existing (bool, optional): If True, all existing files are ignored and not overwritten.
