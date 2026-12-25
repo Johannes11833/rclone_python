@@ -14,7 +14,7 @@ def extract_remote_names(output_path: str = None) -> str:
     """
 
     # get all supported backends
-    rclone_output = sp.check_output("rclone config providers", shell=True)
+    rclone_output = sp.check_output(["rclone", "config", "providers"])
     data = json.loads(rclone_output)
 
     providers = []

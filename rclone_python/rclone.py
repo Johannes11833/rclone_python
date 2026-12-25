@@ -86,7 +86,7 @@ def about(path: str) -> Dict:
     :return: Dictionary with remote properties.
     """
 
-    stdout, _ = utils.run_rclone_cmd(f'about "{path}" --json')
+    stdout, _ = utils.run_rclone_cmd(["about", "--json", "--", path])
 
     return json.loads(stdout)
 
@@ -130,7 +130,7 @@ def create_remote(
 
     if not check_remote_existing(remote_name):
         # set up the selected cloud
-        command = f'config create "{remote_name}" "{remote_type}"'
+        command = ["config", "create", "--", remote_name, remote_type]
 
         if client_id and client_secret:
             logger.info("Using the provided client id and client secret.")
@@ -144,7 +144,7 @@ def create_remote(
 
         # add the options as key-value pairs
         for key, value in kwargs.items():
-            command += f' {key}="{value}"'
+            command.append(f"{key}={value}")
 
         # run the setup command
         utils.run_rclone_cmd(command)
@@ -164,10 +164,7 @@ def mkdir(
     :param path: The path to the file to run the mkdir command on.
     :param args: List of additional arguments/ flags.
     """
-    if args is None:
-        args = []
-
-    utils.run_rclone_cmd(f'mkdir "{path}"', args=args)
+    utils.run_rclone_cmd(["mkdir", *utils.split_args(args), "--", path])
 
 
 @__check_installed
@@ -188,19 +185,18 @@ def cat(
     :param tail: Only print the last N characters.
     :param args: List of additional arguments/ flags.
     """
-    if args is None:
-        args = []
+    flags = utils.split_args(args)
 
     if count is not None:
-        args.append(f"--count {count}")
+        flags.append(f"--count={count}")
     if head is not None:
-        args.append(f"--head {head}")
+        flags.append(f"--head={head}")
     if offset is not None:
-        args.append(f"--offset {offset}")
+        flags.append(f"--offset={offset}")
     if tail is not None:
-        args.append(f"--tail {tail}")
+        flags.append(f"--tail={tail}")
 
-    stdout, _ = utils.run_rclone_cmd(f'cat "{path}"', args=args)
+    stdout, _ = utils.run_rclone_cmd(["cat", *flags, "--", path])
     return stdout
 
 
@@ -381,8 +377,7 @@ def get_remotes() -> List[str]:
     """
     :return: A list of all available remotes.
     """
-    command = "listremotes"
-    stdout, _ = utils.run_rclone_cmd(command)
+    stdout, _ = utils.run_rclone_cmd(["listremotes"])
     remotes = stdout.split()
     if remotes is None:
         remotes = []
@@ -397,11 +392,7 @@ def purge(path: str, args=None):
     :param args: List of additional arguments/ flags.
     :param path: The path of the folder that should be purged.
     """
-    if args is None:
-        args = []
-
-    command = f'purge "{path}"'
-    utils.run_rclone_cmd(command, args)
+    utils.run_rclone_cmd(["purge", *utils.split_args(args), "--", path])
 
 
 @__check_installed
@@ -412,11 +403,7 @@ def delete(path: str, args=None):
     :param args: List of additional arguments/ flags.
     :param path: The path of the folder that should be deleted.
     """
-    if args is None:
-        args = []
-
-    command = f'delete "{path}"'
-    utils.run_rclone_cmd(command, args)
+    utils.run_rclone_cmd(["delete", *utils.split_args(args), "--", path])
 
 
 @__check_installed
@@ -434,18 +421,15 @@ def link(
     :param args: List of additional arguments/ flags.
     :return: The link to the given file or directory.
     """
-    if args is None:
-        args = []
-
-    command = f'link "{path}"'
+    flags = utils.split_args(args)
 
     # add optional parameters
     if expire is not None:
-        args.append(f"--expire {expire}")
+        flags.append(f"--expire={expire}")
     if unlink:
-        args.append(f"--unlink")
+        flags.append("--unlink")
 
-    stdout, _ = utils.run_rclone_cmd(command, args)
+    stdout, _ = utils.run_rclone_cmd(["link", *flags, "--", path])
 
     return stdout
 
@@ -468,20 +452,17 @@ def ls(
     :param args: List of additional arguments/ flags.
     :return: List of dicts containing file properties.
     """
-    if args is None:
-        args = []
-
-    command = f'lsjson "{path}"'
+    flags = utils.split_args(args)
 
     # add optional parameters
     if max_depth is not None:
-        args.append(f"--max-depth {max_depth}")
+        flags.append(f"--max-depth={max_depth}")
     if dirs_only:
-        args.append(f"--dirs-only")
+        flags.append("--dirs-only")
     if files_only:
-        args.append("--files-only")
+        flags.append("--files-only")
 
-    stdout, _ = utils.run_rclone_cmd(command, args)
+    stdout, _ = utils.run_rclone_cmd(["lsjson", *flags, "--", path])
     return json.loads(stdout)
 
 
@@ -499,10 +480,9 @@ def size(
     Returns:
         Dict: Dictionary containing the file count, total file size in bytes and number of empty items.
     """
-    if args is None:
-        args = []
-
-    stdout, _ = utils.run_rclone_cmd(f'size "{path}" --json', args)
+    stdout, _ = utils.run_rclone_cmd(
+        ["size", "--json", *utils.split_args(args), "--", path]
+    )
     return json.loads(stdout)
 
 
@@ -520,10 +500,7 @@ def tree(
     Returns:
         str: String containing the file tree.
     """
-    if args is None:
-        args = []
-
-    stdout, _ = utils.run_rclone_cmd(f'tree "{path}"', args)
+    stdout, _ = utils.run_rclone_cmd(["tree", *utils.split_args(args), "--", path])
     return stdout
 
 
@@ -563,20 +540,19 @@ def hash(
     if isinstance(hash, HashTypes):
         hash = hash.value
 
-    if args is None:
-        args = []
+    flags = utils.split_args(args)
 
     if download:
-        args.append("--download")
+        flags.append("--download")
 
     if checkfile is not None:
-        args.append(f'--checkfile "{checkfile}"')
+        flags.append(f"--checkfile={checkfile}")
 
     if output_file is not None:
-        args.append(f'--output-file "{output_file}"')
+        flags.append(f"--output-file={output_file}")
 
     returncode, stdout, stderr = utils.run_rclone_cmd(
-        f'hashsum "{hash}" "{path}"', args, raise_errors=False
+        ["hashsum", *flags, "--", hash, path], raise_errors=False
     )
 
     lines = stdout.splitlines()
@@ -656,14 +632,13 @@ def check(
                                                 "!" path means there was an error reading or hashing the source or dest.
 
     """
-    if args is None:
-        args = []
+    flags = utils.split_args(args)
     if size_only:
-        args.append("--size-only")
+        flags.append("--size-only")
     if download:
-        args.append("--download")
+        flags.append("--download")
     if one_way:
-        args.append("--one-way")
+        flags.append("--one-way")
 
     tmp = None
     if not combined:
@@ -671,10 +646,10 @@ def check(
         combined = Path(tmp.name, "combined_file")
     # even if --combined is also specified by the user through args,
     # this one will be used as apparently rclone uses the last specification.
-    args.append(f'--combined "{combined}"')
+    flags.append(f"--combined={combined}")
 
     returncode, _, stderr = utils.run_rclone_cmd(
-        f'check "{source}" "{dest}"', args, raise_errors=False
+        ["check", *flags, "--", source, dest], raise_errors=False
     )
 
     logger.debug(f"Rclone check stderr output:\n{stderr}")
@@ -712,13 +687,12 @@ def version(
     Returns:
         Union[str, Set[str, str, str]]: When check is False, returns string of current version. When check is True returns installed version, lastest version and latest beta version.
     """
-    if args is None:
-        args = []
+    flags = utils.split_args(args)
 
     if check:
-        args.append("--check")
+        flags.append("--check")
 
-    stdout, stderr = utils.run_rclone_cmd("version", args)
+    stdout, stderr = utils.run_rclone_cmd(["version", *flags])
 
     if not check:
         return stdout.splitlines()[0].replace("rclone ", "")
@@ -755,7 +729,7 @@ def _rclone_transfer_operation(
     Args:
         in_path (str): The source path to use. Specify the remote with 'remote_name:path_on_remote'
         out_path (str): The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-        command (str): The rclone command to execute (e.g. rclone copyto)
+        command (str): The rclone command to execute (e.g. copyto)
         command_descr (str): The description to this command that should be displayed.
         ignore_existing (bool, optional): If True, all existing files are ignored and not overwritten.
         show_progress (bool, optional): If true, show a progressbar.
@@ -763,28 +737,19 @@ def _rclone_transfer_operation(
         args: List of additional arguments/ flags.
         pbar: a rich.Progress created under a parent live session
     """
-    if args is None:
-        args = []
-
     prog_title = f"{command_descr} [bold magenta]{utils.shorten_filepath(in_path, 20)}[/bold magenta] to [bold magenta]{utils.shorten_filepath(out_path, 20)}"
 
     # add global rclone flags
+    flags = ["--stats=0.1s", "--stats-unit=bytes", "--use-json-log", "-v"]
     if ignore_existing:
-        command += " --ignore-existing"
-
-    # in path
-    command += f' "{in_path}"'
-    # out path
-    command += f' "{out_path}"'
-
-    command += " --stats 0.1s --stats-unit bytes --use-json-log -v"
+        flags.append("--ignore-existing")
 
     # optional named arguments/flags
-    command += utils.args2string(args)
+    flags += utils.split_args(args)
 
     # execute the upload command
     process, errors = utils.rclone_progress(
-        command,
+        [command, *flags, "--", in_path, out_path],
         prog_title,
         listener=listener,
         show_progress=show_progress,

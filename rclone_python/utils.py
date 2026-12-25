@@ -1,4 +1,6 @@
 import json
+import os
+import shlex
 import subprocess
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from rich.progress import Progress, TaskID, Task
@@ -14,6 +16,8 @@ from rich.progress import (
     SpinnerColumn,
     DownloadColumn,
 )
+
+IS_WINDOWS = os.name == "nt"
 
 
 class RcloneException(ChildProcessError):
@@ -54,59 +58,81 @@ class Config:
             self.__class__._initialized = True
 
 
-def args2string(args: List[str]) -> str:
-    # separate flags/ named arguments by a space
-    if args:
-        return " " + " ".join(args)
+def split_args(args: List[str], windows: bool = IS_WINDOWS) -> List[str]:
+    """Splits user provided arguments like "--bwlimit 10M" into separate items, as required to run a
+    command without a shell. Quotes can be used for values with spaces, e.g. '--exclude "my file"'.
+    """
+    lexer = shlex.shlex(" ".join(args or []), posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
 
-    return ""
+    if windows:
+        # backslashes separate folders and single quotes have no special meaning
+        lexer.escape = ""
+        lexer.quotes = '"'
+
+    return list(lexer)
 
 
-def get_base_command() -> str:
-    """Returns the start of every rclone command: the executable and, if set by the user, the config file.
-    Both paths are quoted as they might contain spaces."""
+def get_base_command() -> List[str]:
+    """Returns the start of every rclone command: the executable and, if set by the user, the config file."""
     config = Config()
-    base_command = f'"{config.executable_path}"'
+    base_command = [str(config.executable_path)]
 
     # without this flag, the default rclone config path is used
     if config.config_path is not None:
-        base_command += f' --config="{config.config_path}"'
+        base_command.append(f"--config={config.config_path}")
 
     return base_command
 
 
-def run_rclone_cmd(
-    command: str,
-    args: List[str] = (),
-    shell=True,
-    encoding="utf-8",
-    raise_errors: bool = True,
-) -> Union[Tuple[str, str], Tuple[int, str, str]]:
-    # add optional arguments and flags to the command
-    args_str = args2string(args)
-    full_command = f"{get_base_command()} {command} {args_str}"
+def start_rclone(command: List[str], **kwargs) -> subprocess.Popen:
+    """Starts rclone with the given list of arguments and captures its output.
+
+    The command must never be run using a shell (shell=True), as this would execute
+    commands that are contained in paths, e.g. "remote:$(command)".
+    """
+    full_command = get_base_command() + [str(item) for item in command]
 
     logger.debug(f"Running command: {full_command}")
 
-    process = subprocess.run(
-        full_command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        shell=shell,
-        encoding=encoding,
-    )
+    if IS_WINDOWS:
+        # do not open a console window when used in GUI applications
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = subprocess.SW_HIDE
+        kwargs["startupinfo"] = startupinfo
+
+    try:
+        return subprocess.Popen(
+            args=full_command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            **kwargs,
+        )
+    except OSError as e:
+        raise RcloneException("Failed to start rclone", str(e)) from e
+
+
+def run_rclone_cmd(
+    command: List[str],
+    encoding="utf-8",
+    raise_errors: bool = True,
+) -> Union[Tuple[str, str], Tuple[int, str, str]]:
+    """Runs rclone with the given list of arguments and waits until it is completed.
+    Paths should be placed after a "--" item, so that they are never interpreted as flags.
+    """
+    with start_rclone(command, encoding=encoding) as process:
+        stdout, stderr = process.communicate()
 
     if process.returncode != 0 and raise_errors:
-        msg = f'Rclone "{command}" command failed'
-        if len(args) > 0:
-            msg += 'with args "{args_str}"'
-
-        raise RcloneException(msg, process.stderr)
+        command_str = " ".join(str(item) for item in command)
+        raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
 
     if raise_errors is True:
-        return process.stdout, process.stderr
+        return stdout, stderr
     else:
-        return process.returncode, process.stdout, process.stderr
+        return process.returncode, stdout, stderr
 
 
 def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
@@ -130,7 +156,7 @@ def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
 
 
 def rclone_progress(
-    command: str,
+    command: List[str],
     pbar_title: str,
     show_progress=True,
     listener: Callable[[Dict], None] = None,
@@ -140,18 +166,13 @@ def rclone_progress(
     subprocesses = {}
     errors = []
 
+    process = start_rclone(command)
+
     if show_progress:
         if pbar is None:
             pbar = create_progress_bar()
         pbar.start()
         total_progress_id = pbar.add_task(pbar_title, total=None)
-
-    process = subprocess.Popen(
-        args=f"{get_base_command()} {command}",
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        shell=True,
-    )
 
     # rclone prints stats to stderr. each line is one update
     for line in iter(process.stderr.readline, b""):

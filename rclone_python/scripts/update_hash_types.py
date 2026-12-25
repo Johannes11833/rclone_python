@@ -14,7 +14,7 @@ def update_hashes(output_path: str):
     """
 
     # get all supported backends
-    rclone_output = sp.check_output("rclone hashsum", shell=True, encoding="utf8")
+    rclone_output = sp.check_output(["rclone", "hashsum"], encoding="utf8")
     lines = rclone_output.splitlines()
 
     hashes = []

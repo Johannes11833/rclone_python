@@ -147,6 +147,12 @@ rclone.set_config_file(CONFIG_FILE)
 # All upcoming rclone commands will use custom config file
 ```
 
+## Security: untrusted input
+Paths are passed to rclone as they are and are not interpreted by a shell. However, rclone itself has features that can start other programs.
+When handling input from untrusted users:
+- **Choose the remote yourself** and only use the input for the path after it, e.g. `f"my_remote:{user_path}"`. rclone allows settings inside of a remote, some of which start programs (e.g. `:sftp,ssh="some_program":`).
+- **Never use the input for `args`** or as an option of `create_remote`, as some of them start programs as well (e.g. `--password-command`).
+
 ## Custom Progressbar
 You can use your own rich progressbar with all transfer operations.
 This allows you to customize the columns to be displayed.

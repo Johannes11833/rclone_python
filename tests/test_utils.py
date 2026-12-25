@@ -2,7 +2,7 @@ import json
 from typing import Dict
 
 import pytest
-from rclone_python.utils import args2string, extract_rclone_progress
+from rclone_python.utils import extract_rclone_progress, split_args
 
 
 @pytest.fixture()
@@ -28,18 +28,33 @@ def valid_rclone_stats_update():
     }
 
 
-def test_args2string():
-    args = []
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        (None, []),
+        ([], []),
+        (["--links", "--transfers", "40"], ["--links", "--transfers", "40"]),
+        (["--bwlimit 10M", "-v"], ["--bwlimit", "10M", "-v"]),
+        (['--exclude "my file"'], ["--exclude", "my file"]),
+        (['--exclude="my file"'], ["--exclude=my file"]),
+        (["--exclude #tmp"], ["--exclude", "#tmp"]),
+        (["--exclude $(id)"], ["--exclude", "$(id)"]),
+    ],
+)
+@pytest.mark.parametrize("windows", [True, False])
+def test_split_args(args, expected, windows):
+    assert split_args(args, windows=windows) == expected
 
-    result = args2string(args)
 
-    assert result == ""
+def test_split_args_windows_paths():
+    args = [r"""--log-file "C:\my logs\it's.txt" """, r"--temp-dir C:\tmp"]
 
-    args = ["--links", "--transfers", "40"]
-
-    result = args2string(args)
-
-    assert result == " --links --transfers 40"
+    assert split_args(args, windows=True) == [
+        "--log-file",
+        r"C:\my logs\it's.txt",
+        "--temp-dir",
+        r"C:\tmp",
+    ]
 
 
 def test_extract_rclone_progress_normal_update(valid_rclone_stats_update):

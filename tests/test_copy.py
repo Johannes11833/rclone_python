@@ -45,11 +45,11 @@ def create_local_file(
 @pytest.mark.parametrize(
     "wrapper_command,rclone_command",
     [
-        (rclone.copy, '"rclone" copy '),
-        (rclone.copyto, '"rclone" copyto '),
-        (rclone.sync, '"rclone" sync '),
-        (rclone.move, '"rclone" move '),
-        (rclone.moveto, '"rclone" moveto '),
+        (rclone.copy, "copy"),
+        (rclone.copyto, "copyto"),
+        (rclone.sync, "sync"),
+        (rclone.move, "move"),
+        (rclone.moveto, "moveto"),
     ],
 )
 def test_rclone_command_called(wrapper_command: Callable, rclone_command: str):
@@ -62,14 +62,14 @@ def test_rclone_command_called(wrapper_command: Callable, rclone_command: str):
         rclone.utils.subprocess,
         "Popen",
         return_value=subprocess.Popen(
-            "rclone help", stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True
+            ["rclone", "help"], stdout=subprocess.PIPE, stderr=subprocess.PIPE
         ),
     ) as mock:
         wrapper_command("nothing/not_a.file", "fake_remote:unicorn/folder")
 
     assert mock.call_count == 1
     _, kwargs = mock.call_args_list[0]
-    assert kwargs["args"].startswith(rclone_command)
+    assert kwargs["args"][:2] == ["rclone", rclone_command]
 
 
 @pytest.mark.parametrize(

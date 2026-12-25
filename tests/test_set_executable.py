@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from rclone_python import rclone, utils
 
 
@@ -80,32 +80,23 @@ def test_is_installed_with_custom_executable(tmp_path):
 
 def test_executable_used_in_command(CUSTOM_PATH):
     """Test that the custom executable is actually used when running rclone commands."""
+    rclone.set_executable_file(CUSTOM_PATH)
 
-    # Set custom executable (skip validation for mock path)
-    rclone.set_executable_file(CUSTOM_PATH, validate=False)
-
-    # Mock subprocess.run to capture the command being executed and bypass rclone presence check
-    with patch("rclone_python.rclone.is_installed", return_value=True), patch(
-        "rclone_python.utils.subprocess.run"
-    ) as mock_run:
-        # Setup mock to return successful result
-        mock_process = MagicMock()
-        mock_process.returncode = 0
-        mock_process.stdout = "[]"
-        mock_process.stderr = ""
-        mock_run.return_value = mock_process
-
+    with patch.object(utils.subprocess, "Popen", wraps=subprocess.Popen) as popen_spy:
         rclone.get_remotes()
 
-        # Verify that subprocess.run was called
-        assert mock_run.called
+    assert popen_spy.call_args[1]["args"][0] == CUSTOM_PATH
 
-        # Get the command that was executed
-        call_args = mock_run.call_args
-        executed_command = call_args[0][0]
 
-        # Verify the custom executable is in the command
-        assert CUSTOM_PATH in executed_command
+def test_executable_can_not_be_started():
+    """Test that a RcloneException is raised by all commands if the executable does not exist."""
+    rclone.set_executable_file("/non/existent/path/rclone", validate=False)
+
+    with patch("rclone_python.rclone.is_installed", return_value=True):
+        with pytest.raises(utils.RcloneException):
+            rclone.get_remotes()
+        with pytest.raises(utils.RcloneException):
+            rclone.copy("a", "b")
 
 
 @pytest.fixture
@@ -158,5 +149,5 @@ def test_transfer_with_custom_executable(CUSTOM_PATH, custom_config, tmp_path, c
     with patch.object(utils.subprocess, "Popen", wraps=subprocess.Popen) as popen_spy:
         command(f"my_local:{source}", destination, show_progress=False)
 
-    assert popen_spy.call_args[1]["args"].startswith(f'"{CUSTOM_PATH}" ')
+    assert popen_spy.call_args[1]["args"][0] == CUSTOM_PATH
     assert Path(destination, "file.txt").read_text() == "some text"
