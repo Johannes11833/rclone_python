@@ -32,6 +32,19 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          pip install pytest setuptools pyright
+          pip install pytest setuptools pdoc pyright
       - name: Check the type hints using pyright
         run: pyright
+  docs:
+    name: Build API reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Install dependencies
+        run: pip install -r requirements.txt pdoc
+      - name: Build the API reference
+        run: python docs/build.py

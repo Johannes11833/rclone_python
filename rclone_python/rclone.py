@@ -625,23 +625,22 @@ def hash(
         path (Union[str, Path]): The path to the file/ folder to generate hashes for.
         download (bool, optional): Download the file and hash it locally. Useful when the backend does not support the
             selected hash algorithm.
-        checkfile (Optional[str], optional):  Validate hashes against a given SUM file instead of printing them.
-        output_file (Optional[str], optional): Output hashsums to a file rather than the terminal (same format as the
-            checkfile).
+        checkfile (Union[str, Path], optional): Validate hashes against a given SUM file instead of printing them.
+        output_file (Union[str, Path], optional): Output hashsums to a file rather than the terminal (same format as
+            the checkfile).
         args (List[str], optional): Optional additional list of flags.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
 
     Returns:
-        Union[None, str, bool, Dict[str, str], Dict[str, bool]]: 3 different modes apply based on the inputs:
-            1)  Nothing is returned when output file is set.
-            2)  When checkfile is set, a dictionary is returned with file names as keys.
-                The values are either True or False, depending on wether the file is valid ot not.
-                In the special case of only a single file, True or False is directly returned.
-            3)  If neither checkfile nor output_file is set, a dictionary is returned with file names as keys.
-                The values are the individual hash sums.
-                In the special case of only a single file, the hashsum is directly returned.
+        Union[None, str, bool, Dict[str, str], Dict[str, bool]]: Depends on the inputs:
+
+        - If output_file is set, nothing is returned.
+        - If checkfile is set, a dictionary with the file names as keys. The values are True if the file is valid
+          and False otherwise. For only a single file, True or False is directly returned.
+        - Otherwise, a dictionary with the file names as keys and the hashsums as values. For only a single file,
+          the hashsum is directly returned.
     """
 
     if isinstance(hash, HashTypes):
@@ -735,14 +734,14 @@ def check(
         utils.RcloneException: Raised when the rclone command does not succeed.
 
     Returns:
-        Tuple[bool, List[Tuple[str, str]]]: The bool is true if source and dest match.
-            The list contains a symbol and all file paths in both directories. The following symbols are used:
-                "=" path means path was found in source and destination and was identical
-                "-" path means path was missing on the source, so only in the destination
-                "+" path means path was missing on the destination, so only in the source
-                "*" path means path was present in source and destination but different.
-                "!" path means there was an error reading or hashing the source or dest.
+        Tuple[bool, List[Tuple[str, str]]]: The bool is True if source and dest match. The list contains a symbol and
+            the path of every file in both directories. The following symbols are used:
 
+        - "=": The file is identical in the source and destination.
+        - "-": The file is missing in the source, so it is only in the destination.
+        - "+": The file is missing in the destination, so it is only in the source.
+        - "*": The file is in the source and destination, but different.
+        - "!": There was an error reading or hashing the source or destination.
     """
     flags = utils.split_args(args)
     if size_only:

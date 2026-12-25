@@ -1,0 +1,46 @@
+name: Docs
+
+# Publishes the API reference to GitHub Pages.
+on:
+  # used by the release workflow after a new version was published
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag to build the docs from
+        type: string
+        required: true
+  # publishes the docs of the selected branch
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  docs:
+    name: Publish API reference
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write # required to deploy to GitHub Pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Install dependencies
+        run: pip install -r requirements.txt pdoc
+      - name: Build the API reference
+        run: python docs/build.py
+      - name: Upload the API reference
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/docs
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
