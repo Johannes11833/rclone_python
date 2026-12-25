@@ -6,11 +6,11 @@ import subprocess as sp
 from get_version import get_version
 
 
-def update_hashes(output_path: str):
+def update_hashes(output_path: str) -> None:
     """Updates the hash_types.py file to include all supported hash algorithms.
 
     Args:
-        output_path str: Where to save the output file to.
+        output_path (str): Where to save the output file to.
     """
 
     # get all supported backends
