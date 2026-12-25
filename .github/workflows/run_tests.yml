@@ -1,4 +1,4 @@
-name: Run Unit Test via Pytest  
+name: Tests
   
 on: 
   push:
@@ -7,21 +7,40 @@ on:
   pull_request:
     branches:
       - master
+  schedule:
+    # find problems with new rclone releases early.
+    # runs after the weekly update of the remote and hash types.
+    - cron: '0 6 * * 1' # At 06:00 on Monday
+  workflow_dispatch:
 jobs:  
-  build:  
-    runs-on: ubuntu-latest
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     env:
-      python_version: "3.10"
+      python_version: "3.x"
       timezone: "Europe/Berlin"
     steps:  
-      - uses: actions/checkout@v3  
+      - uses: actions/checkout@v7  
       - name: Set up Python ${{ env.python_version }}  
-        uses: actions/setup-python@v4  
+        uses: actions/setup-python@v7  
         with:  
           python-version: ${{ env.python_version }}    
-      - name: Install the rclone software
+      - name: Install the rclone software (Linux)
+        if: runner.os == 'Linux'
         run: sudo -v ; curl https://rclone.org/install.sh | sudo bash
+      - name: Install the rclone software (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/rclone.zip" https://downloads.rclone.org/rclone-current-windows-amd64.zip
+          python -m zipfile -e "$RUNNER_TEMP/rclone.zip" "$RUNNER_TEMP/rclone"
+          cygpath -w "$(dirname "$RUNNER_TEMP"/rclone/*/rclone.exe)" >> "$GITHUB_PATH"
       - name: Set timezone
+        if: runner.os == 'Linux'
         run: |
             sudo timedatectl set-timezone ${{ env.timezone }}
             timedatectl

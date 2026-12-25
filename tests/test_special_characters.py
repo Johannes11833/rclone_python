@@ -73,9 +73,11 @@ def test_no_shell_execution(isolated_folder, command, payload):
     assert not (isolated_folder / "marker").exists()
 
 
-@pytest.mark.skipif(utils.IS_WINDOWS, reason="not allowed in file names on Windows")
 @pytest.mark.parametrize("name", [*PAYLOADS, "$HOME", "back\\slash", "--dry-run"])
 def test_special_file_names(isolated_folder, name):
+    if utils.IS_WINDOWS and any(char in name for char in '<>:"/\\|?*'):
+        pytest.skip("not allowed in file names on Windows")
+
     source = isolated_folder / name
     source.mkdir()
     (source / "a.txt").write_text("some text")

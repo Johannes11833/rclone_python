@@ -1,4 +1,4 @@
-name: release
+name: Release
 
 # Keeps a release pull request with the next version and changelog up to date.
 # Merging that pull request creates the tag and GitHub release and publishes to PyPI.
@@ -12,6 +12,7 @@ permissions: {}
 
 jobs:
   release-please:
+    name: Update release PR or create release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -37,11 +38,11 @@ jobs:
       contents: read
       id-token: write # required for trusted publishing
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Install dependencies

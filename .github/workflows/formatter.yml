@@ -1,4 +1,4 @@
-name: black-action
+name: Formatting
 on: 
   push:
     branches:
@@ -7,13 +7,13 @@ on:
     branches:
       - master
 jobs:
-  linter_name:
-    name: runner / black
+  black:
+    name: Check formatting (black)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Install black
