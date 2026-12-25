@@ -2,7 +2,7 @@ import json
 import os
 import shlex
 import subprocess
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 from rich.progress import Progress, TaskID, Task
 from pathlib import Path
 from rclone_python.logs import logger
@@ -44,8 +44,8 @@ class Config:
 
     _instance = None
     _initialized = False
-    config_path = None
-    executable_path = "rclone"
+    config_path: Optional[Union[str, Path]] = None
+    executable_path: Union[str, Path] = "rclone"
 
     def __new__(cls, *args, **kwargs):
         """Create a new instance of the Config class if it doesn't exist yet."""
@@ -55,8 +55,8 @@ class Config:
 
     def __init__(
         self,
-        config_path: Union[str, Path] = None,
-        executable_path: Union[str, Path] = None,
+        config_path: Optional[Union[str, Path]] = None,
+        executable_path: Optional[Union[str, Path]] = None,
     ):
         if not self._initialized:
             self.config_path = config_path
@@ -65,7 +65,7 @@ class Config:
             self.__class__._initialized = True
 
 
-def split_args(args: List[str], windows: bool = IS_WINDOWS) -> List[str]:
+def split_args(args: Optional[List[str]], windows: bool = IS_WINDOWS) -> List[str]:
     """Splits user provided arguments like "--bwlimit 10M" into separate items, as required to run a
     command without a shell. Quotes can be used for values with spaces, e.g. '--exclude "my file"'.
     """
@@ -93,7 +93,7 @@ def get_base_command() -> List[str]:
     return base_command
 
 
-def start_rclone(command: List[str], **kwargs) -> subprocess.Popen:
+def start_rclone(command: Sequence[Union[str, Path]], **kwargs) -> subprocess.Popen:
     """Starts rclone with the given list of arguments and captures its output.
 
     The command must never be run using a shell (shell=True), as this would execute
@@ -105,9 +105,9 @@ def start_rclone(command: List[str], **kwargs) -> subprocess.Popen:
 
     if IS_WINDOWS:
         # do not open a console window when used in GUI applications
-        startupinfo = subprocess.STARTUPINFO()
-        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        startupinfo.wShowWindow = subprocess.SW_HIDE
+        startupinfo = subprocess.STARTUPINFO()  # type: ignore
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # type: ignore
+        startupinfo.wShowWindow = subprocess.SW_HIDE  # type: ignore
         kwargs["startupinfo"] = startupinfo
 
     try:
@@ -122,12 +122,15 @@ def start_rclone(command: List[str], **kwargs) -> subprocess.Popen:
 
 
 def run_rclone_cmd(
-    command: List[str],
-    encoding="utf-8",
+    command: Sequence[Union[str, Path]],
+    encoding: str = "utf-8",
     raise_errors: bool = True,
-) -> Union[Tuple[str, str], Tuple[int, str, str]]:
+) -> Tuple[int, str, str]:
     """Runs rclone with the given list of arguments and waits until it is completed.
     Paths should be placed after a "--" item, so that they are never interpreted as flags.
+
+    Returns:
+        Tuple[int, str, str]: The exit code, stdout and stderr of rclone.
     """
     with start_rclone(command, encoding=encoding) as process:
         stdout, stderr = process.communicate()
@@ -136,10 +139,7 @@ def run_rclone_cmd(
         command_str = " ".join(str(item) for item in command)
         raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
 
-    if raise_errors is True:
-        return stdout, stderr
-    else:
-        return process.returncode, stdout, stderr
+    return process.returncode, stdout, stderr
 
 
 def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
@@ -163,23 +163,26 @@ def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
 
 
 def rclone_progress(
-    command: List[str],
+    command: Sequence[Union[str, Path]],
     pbar_title: str,
-    show_progress=True,
-    listener: Callable[[Dict], None] = None,
+    show_progress: bool = True,
+    listener: Optional[Callable[[Dict], None]] = None,
     pbar: Optional[Progress] = None,
 ) -> Tuple[subprocess.Popen, List[str]]:
     total_progress_id = None
-    subprocesses = {}
-    errors = []
+    subprocesses: Dict[str, TaskID] = {}
+    errors: List[str] = []
 
     process = start_rclone(command)
+    assert process.stderr is not None  # always captured by start_rclone
 
     if show_progress:
         if pbar is None:
             pbar = create_progress_bar()
         pbar.start()
         total_progress_id = pbar.add_task(pbar_title, total=None)
+    else:
+        pbar = None
 
     # rclone prints stats to stderr. each line is one update
     for line in iter(process.stderr.readline, b""):
@@ -187,8 +190,8 @@ def rclone_progress(
 
         valid, update_dict = extract_rclone_progress(line)
 
-        if valid:
-            if show_progress:
+        if valid and update_dict is not None:
+            if pbar is not None and total_progress_id is not None:
                 update_tasks(pbar, total_progress_id, update_dict, subprocesses)
 
             # call the listener
@@ -204,7 +207,7 @@ def rclone_progress(
                 errors.append((obj + ": " if obj else "") + msg)
                 logger.warning(f"Rclone omitted an error: {update_dict}")
 
-    if show_progress:
+    if pbar is not None and total_progress_id is not None:
         if process.wait() == 0:
             complete_task(total_progress_id, pbar)
             for _, task_id in subprocesses.items():
@@ -296,12 +299,15 @@ def get_task(id: TaskID, progress: Progress) -> Task:
 
     Returns:
         Task: The task with the specified TaskID.
+
+    Raises:
+        KeyError: If there is no such task.
     """
     for task in progress.tasks:
         if task.id == id:
             return task
 
-    return None
+    raise KeyError(f"There is no task with the id {id}")
 
 
 def complete_task(id: TaskID, progress: Progress):

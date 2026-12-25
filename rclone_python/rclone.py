@@ -104,7 +104,7 @@ def about(path: Union[str, Path]) -> Dict:
         Dict: The storage properties, all sizes are in bytes. The available properties depend on the remote.
     """
 
-    stdout, _ = utils.run_rclone_cmd(["about", "--json", "--", path])
+    _, stdout, _ = utils.run_rclone_cmd(["about", "--json", "--", path])
 
     return json.loads(stdout)
 
@@ -233,7 +233,7 @@ def cat(
     if tail is not None:
         flags.append(f"--tail={tail}")
 
-    stdout, _ = utils.run_rclone_cmd(["cat", *flags, "--", path])
+    _, stdout, _ = utils.run_rclone_cmd(["cat", *flags, "--", path])
     return stdout
 
 
@@ -462,7 +462,7 @@ def get_remotes() -> List[str]:
     Returns:
         List[str]: The names of the remotes, including the trailing ':'.
     """
-    stdout, _ = utils.run_rclone_cmd(["listremotes"])
+    _, stdout, _ = utils.run_rclone_cmd(["listremotes"])
     remotes = stdout.split()
     if remotes is None:
         remotes = []
@@ -527,7 +527,7 @@ def link(
     if unlink:
         flags.append("--unlink")
 
-    stdout, _ = utils.run_rclone_cmd(["link", *flags, "--", path])
+    _, stdout, _ = utils.run_rclone_cmd(["link", *flags, "--", path])
 
     return stdout
 
@@ -567,7 +567,7 @@ def ls(
     if files_only:
         flags.append("--files-only")
 
-    stdout, _ = utils.run_rclone_cmd(["lsjson", *flags, "--", path])
+    _, stdout, _ = utils.run_rclone_cmd(["lsjson", *flags, "--", path])
     return json.loads(stdout)
 
 
@@ -585,7 +585,7 @@ def size(
     Returns:
         Dict: Dictionary containing the file count, total file size in bytes and number of empty items.
     """
-    stdout, _ = utils.run_rclone_cmd(
+    _, stdout, _ = utils.run_rclone_cmd(
         ["size", "--json", *utils.split_args(args), "--", path]
     )
     return json.loads(stdout)
@@ -605,7 +605,7 @@ def tree(
     Returns:
         str: String containing the file tree.
     """
-    stdout, _ = utils.run_rclone_cmd(["tree", *utils.split_args(args), "--", path])
+    _, stdout, _ = utils.run_rclone_cmd(["tree", *utils.split_args(args), "--", path])
     return stdout
 
 
@@ -775,7 +775,7 @@ def check(
         )
     out = [
         # the file holds the symbol followed by a space and then the filepath
-        tuple(line.split(" ", maxsplit=1))
+        cast(Tuple[str, str], tuple(line.split(" ", maxsplit=1)))
         for line in combined_file.read_text().splitlines()
     ]
 
@@ -807,7 +807,7 @@ def version(
     if check:
         flags.append("--check")
 
-    stdout, stderr = utils.run_rclone_cmd(["version", *flags])
+    _, stdout, stderr = utils.run_rclone_cmd(["version", *flags])
 
     if not check:
         return stdout.splitlines()[0].replace("rclone ", "")
