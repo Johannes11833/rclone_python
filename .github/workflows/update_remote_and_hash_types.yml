@@ -6,6 +6,7 @@ on:
 
 jobs:
   update:
+    name: Update remote and hash types
     runs-on: ubuntu-latest
     permissions:
       contents: write           # 'write' access to repository contents

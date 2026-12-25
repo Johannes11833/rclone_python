@@ -13,7 +13,8 @@ on:
     - cron: '0 6 * * 1' # At 06:00 on Monday
   workflow_dispatch:
 jobs:  
-  build:  
+  test:
+    name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

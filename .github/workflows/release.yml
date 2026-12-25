@@ -12,6 +12,7 @@ permissions: {}
 
 jobs:
   release-please:
+    name: Update release PR or create release
     runs-on: ubuntu-latest
     permissions:
       contents: write
