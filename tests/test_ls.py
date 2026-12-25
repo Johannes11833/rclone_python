@@ -1,14 +1,16 @@
 import shutil
-from typing import Dict
+from typing import Dict, List
 
 from rclone_python import rclone
 
 
-def __get_item(output: Dict, path: str):
-    return next(filter(lambda item: item["Path"] == path, output), None)
+def __get_item(output: List[Dict], path: str) -> Dict:
+    item = next(filter(lambda item: item["Path"] == path, output), None)
+    assert item is not None, f"{path} was not listed"
+    return item
 
 
-def __validate_output(output: dict):
+def __validate_output(output: List[Dict]):
     for item in output:
         assert set(["IsDir", "Size", "Path"]).issubset(item.keys())
         assert isinstance(item["IsDir"], bool)

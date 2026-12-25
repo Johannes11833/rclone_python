@@ -65,6 +65,7 @@ def test_extract_rclone_progress_normal_update(valid_rclone_stats_update):
         json.dumps({"stats": input, "level": "info"})
     )
     assert valid
+    assert output is not None
     # validate task summary
     assert output["total"] == pytest.approx(input["totalBytes"])
     assert output["sent"] == pytest.approx(input["bytes"])

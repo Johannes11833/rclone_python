@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess
-from typing import Callable, List, Union
+from typing import Any, Callable, List, Union
 import pytest
 from rclone_python import rclone
 from unittest.mock import patch
@@ -16,11 +16,11 @@ class Recorder:
     def update(self, update: dict):
         self.history.append(update)
 
-    def get_summary_stats(self, stat_name: str) -> List[any]:
+    def get_summary_stats(self, stat_name: str) -> List[Any]:
         # returns the stats related to the overall transfer task.
         return [update[stat_name] for update in self.history]
 
-    def get_subtask_stats(self, stat_name: str, task_name: str) -> List[any]:
+    def get_subtask_stats(self, stat_name: str, task_name: str) -> List[Any]:
         # returns stats related to a specific subtask.
         return [
             task_update[stat_name]
