@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.28](https://github.com/Johannes11833/rclone_python/compare/v0.1.27...v0.1.28) (2026-12-25)
+
+
+### Features
+
+* complete type hints and improve the docstrings ([#86](https://github.com/Johannes11833/rclone_python/issues/86)) ([c15ca8b](https://github.com/Johannes11833/rclone_python/commit/c15ca8b49bfbf276fd604b11adc2c801f6bb3f5b))
+
 ## [0.1.27](https://github.com/Johannes11833/rclone_python/compare/v0.1.26...v0.1.27) (2026-12-25)
 
 
