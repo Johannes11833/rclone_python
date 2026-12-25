@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.27](https://github.com/Johannes11833/rclone_python/compare/v0.1.26...v0.1.27) (2026-12-25)
+
+
+### Bug Fixes
+
+* run rclone without a shell ([5895da6](https://github.com/Johannes11833/rclone_python/commit/5895da63ebe00229ff71a7a5f6e9c7d94eb03b5c))
+
 ## [0.1.26](https://github.com/Johannes11833/rclone_python/compare/v0.1.25...v0.1.26) (2026-12-23)
 
 
