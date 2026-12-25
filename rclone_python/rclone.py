@@ -615,9 +615,11 @@ def hash(
     Args:
         hash (Union[str, HashTypes]): The hash algorithm to use, e.g. sha1. Depends on the backend used.
         path (str): The path to the file/ folder to generate hashes for.
-        download (bool, optional): Download the file and hash it locally. Useful when the backend does not support the selected hash algorithm.
+        download (bool, optional): Download the file and hash it locally. Useful when the backend does not support the
+            selected hash algorithm.
         checkfile (Optional[str], optional):  Validate hashes against a given SUM file instead of printing them.
-        output_file (Optional[str], optional): Output hashsums to a file rather than the terminal (same format as the checkfile).
+        output_file (Optional[str], optional): Output hashsums to a file rather than the terminal (same format as the
+            checkfile).
         args (List[str], optional): Optional additional list of flags.
 
     Raises:
@@ -711,9 +713,14 @@ def check(
         source (str): The source path.
         dest (str): The destination path.
         combined (str, optional): Path to the combined file. Defaults to None.
-        size_only (bool, optional): Only compare the sizes not the hashes as well. Use this for a quick check. Defaults to False.
-        download (bool, optional): Download the data from both remotes and check them against each other on the fly. This can be useful for remotes that don't support hashes or if you really want to check all the data. Defaults to False.
-        one_way (bool, optional): Only check that files in the source match the files in the destination, not the other way around. This means that extra files in the destination that are not in the source will not be detected. Defaults to False.
+        size_only (bool, optional): Only compare the sizes not the hashes as well. Use this for a quick check. Defaults
+            to False.
+        download (bool, optional): Download the data from both remotes and check them against each other on the fly.
+            This can be useful for remotes that don't support hashes or if you really want to check all the data.
+            Defaults to False.
+        one_way (bool, optional): Only check that files in the source match the files in the destination, not the other
+            way around. This means that extra files in the destination that are not in the source will not be detected.
+            Defaults to False.
         args (List[str], optional): Optional additional list of flags and arguments. Defaults to None.
 
     Raises:
@@ -721,12 +728,12 @@ def check(
 
     Returns:
         Tuple[bool, List[Tuple[str, str]]]: The bool is true if source and dest match.
-                                            The list contains a symbol and all file paths in both directories. The following symbols are used:
-                                                "=" path means path was found in source and destination and was identical
-                                                "-" path means path was missing on the source, so only in the destination
-                                                "+" path means path was missing on the destination, so only in the source
-                                                "*" path means path was present in source and destination but different.
-                                                "!" path means there was an error reading or hashing the source or dest.
+            The list contains a symbol and all file paths in both directories. The following symbols are used:
+                "=" path means path was found in source and destination and was identical
+                "-" path means path was missing on the source, so only in the destination
+                "+" path means path was missing on the destination, so only in the source
+                "*" path means path was present in source and destination but different.
+                "!" path means there was an error reading or hashing the source or dest.
 
     """
     flags = utils.split_args(args)
@@ -778,11 +785,13 @@ def version(
     """Get the rclone version number.
 
     Args:
-        check (bool, optional): Whether to do an online check to compare your version with the latest release and the latest beta. Defaults to False.
+        check (bool, optional): Whether to do an online check to compare your version with the latest release and the
+            latest beta. Defaults to False.
         args (List[str], optional): Optional additional list of flags. Defaults to None.
 
     Returns:
-        Union[str, Tuple[str, str, str]]: When check is False, the installed version. When check is True, the installed, the latest and the latest beta version.
+        Union[str, Tuple[str, str, str]]: When check is False, the installed version. When check is True, the installed,
+            the latest and the latest beta version.
     """
     flags = utils.split_args(args)
 
@@ -821,7 +830,7 @@ def _rclone_transfer_operation(
     args=None,
     pbar=None,
 ):
-    """Executes the rclone transfer operation (e.g. copyto, move, ...) and displays the progress of every individual file.
+    """Executes the rclone transfer operation (e.g. copyto, move, ...) and displays the progress of every file.
 
     Args:
         in_path (str): The source path to use. Specify the remote with 'remote_name:path_on_remote'
