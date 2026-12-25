@@ -26,7 +26,11 @@ def __check_installed(func):
 
 
 def set_config_file(config_file: str):
-    """Change the config file used by this wrapper."""
+    """Change the config file used by this wrapper.
+
+    Args:
+        config_file (str): The path to the rclone config file.
+    """
     config = utils.Config()
     config.config_path = config_file
 
@@ -62,8 +66,10 @@ def set_log_level(level: int):
 
 
 def is_installed() -> bool:
-    """
-    :return: True if rclone is correctly installed on the system or a valid custom executable path is set.
+    """Check if rclone can be used.
+
+    Returns:
+        bool: True if rclone is installed on the system or a valid custom executable path is set.
     """
     # Check if rclone is in system PATH
     if which("rclone") is not None:
@@ -79,11 +85,16 @@ def is_installed() -> bool:
 
 @__check_installed
 def about(path: str) -> Dict:
-    """
-    Executes the rclone about command and returns the retrieved json as a dictionary.
-    All sizes are in number of bytes. This command can be run with local and remote paths.
-    :param remote_name: The name of the remote to examine.
-    :return: Dictionary with remote properties.
+    """Get the storage usage of a remote, e.g. the total, used and free space.
+
+    Args:
+        path (str): The local or remote path to examine, e.g. 'remote_name:'.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+
+    Returns:
+        Dict: The storage properties, all sizes are in bytes. The available properties depend on the remote.
     """
 
     stdout, _ = utils.run_rclone_cmd(["about", "--json", "--", path])
@@ -93,10 +104,13 @@ def about(path: str) -> Dict:
 
 @__check_installed
 def check_remote_existing(remote_name: str) -> bool:
-    """
-    Returns True, if the specified rclone remote is already configured.
-    :param remote_name: The name of the remote to check.
-    :return: True if the remote exists, False otherwise.
+    """Check if a remote is already configured.
+
+    Args:
+        remote_name (str): The name of the remote, with or without the trailing ':'.
+
+    Returns:
+        bool: True if the remote exists, False otherwise.
     """
     # get the available remotes
     remotes = get_remotes()
@@ -123,7 +137,11 @@ def create_remote(
         remote_type (Union[str, RemoteTypes]): The type of the remote (e.g. "onedrive", RemoteTypes.dropbox, ...)
         client_id (str, optional): OAuth Client Id.
         client_secret (str, optional): OAuth Client Secret.
-        **kwargs: Additional key value pairs that can be used with the "rclone config create" command.
+        **kwargs: Additional options of the remote, as used by the "rclone config create" command.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+        Exception: Raised when a remote with this name already exists.
     """
     if isinstance(remote_type, RemoteTypes):
         remote_type = remote_type.value
@@ -159,10 +177,14 @@ def mkdir(
     path: str,
     args=None,
 ):
-    """
-    Make the path if it doesn't already exist.
-    :param path: The path to the file to run the mkdir command on.
-    :param args: List of additional arguments/ flags.
+    """Create a folder if it doesn't already exist.
+
+    Args:
+        path (str): The path of the folder to create. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     utils.run_rclone_cmd(["mkdir", *utils.split_args(args), "--", path])
 
@@ -176,14 +198,21 @@ def cat(
     tail: Optional[int] = None,
     args=None,
 ) -> str:
-    """
-    Outputs a single file.
-    :param path: The path to the file to run the cat command on.
-    :param count: Only print N characters.
-    :param head: Only print the first N characters.
-    :param offset: Start printing at offset N (or from end when offset is negative)
-    :param tail: Only print the last N characters.
-    :param args: List of additional arguments/ flags.
+    """Read the contents of a file.
+
+    Args:
+        path (str): The path of the file. Use 'remote_name:path_on_remote' for paths on a remote.
+        count (int, optional): Only return this number of characters.
+        head (int, optional): Only return the first characters.
+        offset (int, optional): Start at this position, or count from the end if it is negative.
+        tail (int, optional): Only return the last characters.
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+
+    Returns:
+        str: The contents of the file.
     """
     flags = utils.split_args(args)
 
@@ -209,15 +238,23 @@ def copy(
     args=None,
     pbar=None,
 ):
-    """
-    Copies a file or a directory from a src path to a destination path.
-    :param in_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param out_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param ignore_existing: If True, all existing files are ignored and not overwritten.
-    :param show_progress: If true, show a progressbar.
-    :param listener: An event-listener that is called with every update of rclone.
-    :param args: List of additional arguments/ flags.
-    :param pbar: Optional progress bar for integration with custom TUI
+    """Copy a file or the contents of a folder into the destination folder.
+
+    Files that are identical in the source and destination are skipped. To rename a single file, use copyto instead.
+
+    Args:
+        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
+        show_progress (bool, optional): If True, show a progress bar.
+        listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
+            keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
+            "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+        pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     if args is None:
         args = []
@@ -244,15 +281,24 @@ def copyto(
     args=None,
     pbar=None,
 ):
-    """
-    Copies a file or a directory from a src path to a destination path and is typically used when renaming a file is necessary.
-    :param in_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param out_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param ignore_existing: If True, all existing files are ignored and not overwritten.
-    :param show_progress: If true, show a progressbar.
-    :param listener: An event-listener that is called with every update of rclone.
-    :param args: List of additional arguments/ flags.
-    :param pbar: Optional progress bar for integration with custom TUI
+    """Copy a file or the contents of a folder to the destination path.
+
+    If the source is a file, the destination is the path of the new file, so it can be used to rename the file.
+    For folders, this is identical to copy.
+
+    Args:
+        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
+        show_progress (bool, optional): If True, show a progress bar.
+        listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
+            keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
+            "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+        pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     if args is None:
         args = []
@@ -279,15 +325,23 @@ def move(
     args=None,
     pbar=None,
 ):
-    """
-    Moves a file or a directory from a src path to a destination path.
-    :param in_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param out_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param ignore_existing: If True, all existing files are ignored and not overwritten.
-    :param show_progress: If true, show a progressbar.
-    :param listener: An event-listener that is called with every update of rclone.
-    :param args: List of additional arguments/ flags.
-    :param pbar: Optional progress bar for integration with custom TUI
+    """Move a file or the contents of a folder into the destination folder.
+
+    The files are deleted from the source after they were transferred. To rename a single file, use moveto instead.
+
+    Args:
+        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
+        show_progress (bool, optional): If True, show a progress bar.
+        listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
+            keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
+            "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+        pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     if args is None:
         args = []
@@ -314,15 +368,24 @@ def moveto(
     args=None,
     pbar=None,
 ):
-    """
-    Moves a file or a directory from a src path to a destination path and is typically used when renaming is necessary.
-    :param in_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param out_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param ignore_existing: If True, all existing files are ignored and not overwritten.
-    :param show_progress: If true, show a progressbar.
-    :param listener: An event-listener that is called with every update of rclone.
-    :param args: List of additional arguments/ flags.
-    :param pbar: Optional progress bar for integration with custom TUI
+    """Move a file or the contents of a folder to the destination path.
+
+    If the source is a file, the destination is the path of the new file, so it can be used to rename the file.
+    For folders, this is identical to move.
+
+    Args:
+        in_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        out_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        ignore_existing (bool, optional): If True, files that already exist in the destination are skipped.
+        show_progress (bool, optional): If True, show a progress bar.
+        listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
+            keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
+            "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+        pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     if args is None:
         args = []
@@ -348,14 +411,23 @@ def sync(
     args=None,
     pbar=None,
 ):
-    """
-    Sync the source to the destination, changing the destination only. Doesn't transfer files that are identical on source and destination, testing by size and modification time or MD5SUM.
-    :param src_path: The source path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param dest_path: The destination path to use. Specify the remote with 'remote_name:path_on_remote'
-    :param show_progress: If true, show a progressbar.
-    :param listener: An event-listener that is called with every update of rclone.
-    :param args: List of additional arguments/ flags.
-    :param pbar: Optional progress bar for integration with custom TUI
+    """Make the destination identical to the source, only the destination is changed.
+
+    Files that only exist in the destination are deleted. Files that are identical are skipped, which is tested by
+    size and modification time or MD5SUM.
+
+    Args:
+        src_path (str): The source path. Use 'remote_name:path_on_remote' for paths on a remote.
+        dest_path (str): The destination path. Use 'remote_name:path_on_remote' for paths on a remote.
+        show_progress (bool, optional): If True, show a progress bar.
+        listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
+            keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
+            "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+        pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     if args is None:
         args = []
@@ -374,8 +446,13 @@ def sync(
 
 @__check_installed
 def get_remotes() -> List[str]:
-    """
-    :return: A list of all available remotes.
+    """Get all configured remotes.
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+
+    Returns:
+        List[str]: The names of the remotes, including the trailing ':'.
     """
     stdout, _ = utils.run_rclone_cmd(["listremotes"])
     remotes = stdout.split()
@@ -387,21 +464,28 @@ def get_remotes() -> List[str]:
 
 @__check_installed
 def purge(path: str, args=None):
-    """
-    Purges the specified folder. This means that unlike with delete, also all the folders are removed.
-    :param args: List of additional arguments/ flags.
-    :param path: The path of the folder that should be purged.
+    """Delete a folder and everything in it. Unlike with delete, the folders are removed as well.
+
+    Args:
+        path (str): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     utils.run_rclone_cmd(["purge", *utils.split_args(args), "--", path])
 
 
 @__check_installed
 def delete(path: str, args=None):
-    """
-    Deletes a file or a folder. When deleting a folder, all the files in it and it's subdirectories are removed,
-    but not the folder structure itself.
-    :param args: List of additional arguments/ flags.
-    :param path: The path of the folder that should be deleted.
+    """Delete a file or all files in a folder and its subfolders. The folders themselves are not removed.
+
+    Args:
+        path (str): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
     """
     utils.run_rclone_cmd(["delete", *utils.split_args(args), "--", path])
 
@@ -413,13 +497,19 @@ def link(
     unlink: bool = False,
     args=None,
 ) -> str:
-    """
-    Generates a public link to a file/directory.
-    :param path: The path to the file/directory that a public link should be created, retrieved or removed for.
-    :param expire: The amount of time that the link will be valid (not supported by all backends).
-    :param unlink: If true, remove existing public links to the file or directory (not supported by all backends).
-    :param args: List of additional arguments/ flags.
-    :return: The link to the given file or directory.
+    """Create, retrieve or remove a public link to a file or folder.
+
+    Args:
+        path (str): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        expire (str, optional): The time that the link will be valid, e.g. "7d" (not supported by all remotes).
+        unlink (bool, optional): If True, remove an existing public link (not supported by all remotes).
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+
+    Returns:
+        str: The link to the file or folder.
     """
     flags = utils.split_args(args)
 
@@ -442,15 +532,22 @@ def ls(
     files_only: bool = False,
     args=None,
 ) -> List[Dict[str, Union[int, str]]]:
-    """
-    Lists the files in a directory.
-    :param path: The path to the folder that should be examined.
-    :param max_depth: The maximum depth for file search. If max_depth=1 only the files in the selected folder but not
-    in its subdirectories will be included.
-    :param files_only: If true only files will be returned.
-    :param dirs_only: If true, only dirs will be returned.
-    :param args: List of additional arguments/ flags.
-    :return: List of dicts containing file properties.
+    """List the files and folders in a folder.
+
+    Args:
+        path (str): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        max_depth (int, optional): Also list the contents of subfolders up to this depth. By default, only the
+            items directly in the folder are listed. Use the flag "--recursive" in args to list everything.
+        dirs_only (bool, optional): If True, only return folders.
+        files_only (bool, optional): If True, only return files.
+        args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+
+    Returns:
+        List[Dict[str, Union[int, str]]]: The properties of each item, e.g. "Path", "Name", "Size" (in bytes),
+            "ModTime" and "IsDir".
     """
     flags = utils.split_args(args)
 
@@ -685,7 +782,7 @@ def version(
         args (List[str], optional): Optional additional list of flags. Defaults to None.
 
     Returns:
-        Union[str, Set[str, str, str]]: When check is False, returns string of current version. When check is True returns installed version, lastest version and latest beta version.
+        Union[str, Tuple[str, str, str]]: When check is False, the installed version. When check is True, the installed, the latest and the latest beta version.
     """
     flags = utils.split_args(args)
 

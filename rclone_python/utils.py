@@ -21,6 +21,13 @@ IS_WINDOWS = os.name == "nt"
 
 
 class RcloneException(ChildProcessError):
+    """Raised when a rclone command does not succeed.
+
+    Attributes:
+        description (str): Describes which operation failed.
+        error_msg (str): The error message of rclone.
+    """
+
     def __init__(self, description: str, error_msg: str):
         self.description = description
         self.error_msg = error_msg
