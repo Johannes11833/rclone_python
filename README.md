@@ -2,6 +2,7 @@
 
 [![PyPI version](https://badge.fury.io/py/rclone-python.svg)](https://badge.fury.io/py/rclone-python)
 [![Tests](https://github.com/Johannes11833/rclone_python/actions/workflows/run_tests.yml/badge.svg?branch=master)](https://github.com/Johannes11833/rclone_python/actions/workflows/run_tests.yml)
+[![Docs](https://img.shields.io/badge/Docs-API_reference-blue.svg)](https://johannes11833.github.io/rclone_python/)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
 
 Use [rclone](https://rclone.org/) from Python: copy, sync and manage files on more than 70 cloud storage providers, with live progress for every file.
@@ -46,6 +47,8 @@ Remotes that you have already set up with `rclone config` can be used right away
 Paths on a remote are written as `remote_name:path`, all other paths are local.
 
 ## Overview
+
+All parameters are described in the [API reference](https://johannes11833.github.io/rclone_python/).
 
 | Function | Description |
 |---|---|
