@@ -41,6 +41,8 @@ if __name__ == "__main__":
     rclone_python.__doc__ = front_page
 
     # only show the parts that are relevant for users
+    submodules = ["rclone", "hash_types", "remote_types", "utils"]
+    setattr(rclone_python, "__all__", submodules)
     setattr(utils, "__all__", ["RcloneException"])
     modules = ["rclone_python", "!rclone_python.logs", "!rclone_python.scripts"]
 
