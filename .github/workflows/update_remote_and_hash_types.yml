@@ -12,12 +12,12 @@ jobs:
     steps:
 
       - name: checkout repo content
-        uses: actions/checkout@v2 # checkout the repository content
+        uses: actions/checkout@v7 # checkout the repository content
 
       - name: setup python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.10' # install the python version needed
+          python-version: '3.x'
 
       - name: install the rclone software
         run: sudo -v ; curl https://rclone.org/install.sh | sudo bash
@@ -45,7 +45,7 @@ jobs:
           git diff-index --quiet HEAD || (git commit -a -m "fix: update rclone remote and hash types" --allow-empty)
 
       - name: push changes
-        uses: ad-m/github-push-action@v0.8.0
+        uses: ad-m/github-push-action@v1
         with:
           branch: master
           github_token: ${{ secrets.GITHUB_TOKEN }}

@@ -37,11 +37,11 @@ jobs:
       contents: read
       id-token: write # required for trusted publishing
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Install dependencies

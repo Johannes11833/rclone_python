@@ -20,12 +20,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     env:
-      python_version: "3.10"
+      python_version: "3.x"
       timezone: "Europe/Berlin"
     steps:  
-      - uses: actions/checkout@v3  
+      - uses: actions/checkout@v7  
       - name: Set up Python ${{ env.python_version }}  
-        uses: actions/setup-python@v4  
+        uses: actions/setup-python@v7  
         with:  
           python-version: ${{ env.python_version }}    
       - name: Install the rclone software (Linux)
