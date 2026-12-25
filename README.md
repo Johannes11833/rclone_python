@@ -78,8 +78,6 @@ Paths on a remote are written as `remote_name:path`, all other paths are local.
 | `set_executable_file(executable_file)` | Use a different rclone executable |
 | `set_log_level(level)` | Change the log level |
 
-All parameters are described in the docstrings, e.g. `help(rclone.copy)`.
-
 ## Examples 💡
 
 ### Create a remote

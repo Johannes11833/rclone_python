@@ -13,6 +13,7 @@ setup(
     url="https://github.com/Johannes11833/rclone_python",
     install_requires=["rich"],
     packages=["rclone_python"],
+    package_data={"rclone_python": ["py.typed"]},
     long_description=long_description,
     long_description_content_type="text/markdown",
     keywords=["rclone", "wrapper", "cloud sync"],

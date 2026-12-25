@@ -1,13 +1,14 @@
 import hashlib
 from pathlib import Path
 import shutil
+from typing import Union
 
 import pytest
 from rclone_python import rclone
 from rclone_python.hash_types import HashTypes
 
 
-def _computeHash(file: str, hash_function=hashlib.sha1):
+def _computeHash(file: Union[str, Path], hash_function=hashlib.sha1):
     with open(file, "rb") as file_to_check:
         # read contents of the file
         data = file_to_check.read()

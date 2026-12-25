@@ -99,7 +99,7 @@ def test_create_remote_option_is_unchanged():
     value = """a "b" 'c' $(d) `e` $HOME f=g"""
     rclone.create_remote("name", "local", description=value)
 
-    config, _ = utils.run_rclone_cmd(["config", "dump"])
+    _, config, _ = utils.run_rclone_cmd(["config", "dump"])
     assert json.loads(config)["name"]["description"] == value
 
 
