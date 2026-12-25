@@ -4,7 +4,9 @@ import re
 from functools import wraps
 from shutil import which
 import tempfile
-from typing import Optional, Tuple, Union, List, Dict, Callable
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+
+from rich.progress import Progress
 
 from rclone_python import utils
 from rclone_python.hash_types import HashTypes
@@ -25,7 +27,7 @@ def __check_installed(func):
     return wrapper
 
 
-def set_config_file(config_file: str):
+def set_config_file(config_file: str) -> None:
     """Change the config file used by this wrapper.
 
     Args:
@@ -35,7 +37,7 @@ def set_config_file(config_file: str):
     config.config_path = config_file
 
 
-def set_executable_file(executable_file: str, validate: bool = True):
+def set_executable_file(executable_file: str, validate: bool = True) -> None:
     """Change the rclone executable path used by this wrapper.
 
     Args:
@@ -56,7 +58,7 @@ def set_executable_file(executable_file: str, validate: bool = True):
     config.executable_path = executable_file
 
 
-def set_log_level(level: int):
+def set_log_level(level: int) -> None:
     """Change the log level of this wrapper.
 
     Args:
@@ -128,8 +130,8 @@ def create_remote(
     remote_type: Union[str, RemoteTypes],
     client_id: Union[str, None] = None,
     client_secret: Union[str, None] = None,
-    **kwargs,
-):
+    **kwargs: Any,
+) -> None:
     """Creates a new remote with name, type and options.
 
     Args:
@@ -175,8 +177,8 @@ def create_remote(
 @__check_installed
 def mkdir(
     path: str,
-    args=None,
-):
+    args: Optional[List[str]] = None,
+) -> None:
     """Create a folder if it doesn't already exist.
 
     Args:
@@ -196,7 +198,7 @@ def cat(
     head: Optional[int] = None,
     offset: Optional[int] = None,
     tail: Optional[int] = None,
-    args=None,
+    args: Optional[List[str]] = None,
 ) -> str:
     """Read the contents of a file.
 
@@ -234,10 +236,10 @@ def copy(
     out_path: str,
     ignore_existing: bool = False,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Copy a file or the contents of a folder into the destination folder.
 
     Files that are identical in the source and destination are skipped. To rename a single file, use copyto instead.
@@ -277,10 +279,10 @@ def copyto(
     out_path: str,
     ignore_existing: bool = False,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Copy a file or the contents of a folder to the destination path.
 
     If the source is a file, the destination is the path of the new file, so it can be used to rename the file.
@@ -321,10 +323,10 @@ def move(
     out_path: str,
     ignore_existing: bool = False,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Move a file or the contents of a folder into the destination folder.
 
     The files are deleted from the source after they were transferred. To rename a single file, use moveto instead.
@@ -364,10 +366,10 @@ def moveto(
     out_path: str,
     ignore_existing: bool = False,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Move a file or the contents of a folder to the destination path.
 
     If the source is a file, the destination is the path of the new file, so it can be used to rename the file.
@@ -407,10 +409,10 @@ def sync(
     src_path: str,
     dest_path: str,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Make the destination identical to the source, only the destination is changed.
 
     Files that only exist in the destination are deleted. Files that are identical are skipped, which is tested by
@@ -463,7 +465,7 @@ def get_remotes() -> List[str]:
 
 
 @__check_installed
-def purge(path: str, args=None):
+def purge(path: str, args: Optional[List[str]] = None) -> None:
     """Delete a folder and everything in it. Unlike with delete, the folders are removed as well.
 
     Args:
@@ -477,7 +479,7 @@ def purge(path: str, args=None):
 
 
 @__check_installed
-def delete(path: str, args=None):
+def delete(path: str, args: Optional[List[str]] = None) -> None:
     """Delete a file or all files in a folder and its subfolders. The folders themselves are not removed.
 
     Args:
@@ -495,7 +497,7 @@ def link(
     path: str,
     expire: Union[str, None] = None,
     unlink: bool = False,
-    args=None,
+    args: Optional[List[str]] = None,
 ) -> str:
     """Create, retrieve or remove a public link to a file or folder.
 
@@ -530,7 +532,7 @@ def ls(
     max_depth: Union[int, None] = None,
     dirs_only: bool = False,
     files_only: bool = False,
-    args=None,
+    args: Optional[List[str]] = None,
 ) -> List[Dict[str, Union[int, str]]]:
     """List the files and folders in a folder.
 
@@ -566,7 +568,7 @@ def ls(
 @__check_installed
 def size(
     path: str,
-    args: List[str] = None,
+    args: Optional[List[str]] = None,
 ) -> Dict:
     """Returns the total size and number of objects in the path.
 
@@ -586,7 +588,7 @@ def size(
 @__check_installed
 def tree(
     path: str,
-    args: List[str] = None,
+    args: Optional[List[str]] = None,
 ) -> str:
     """Returns the contents of the remote path in a tree like fashion.
 
@@ -608,7 +610,7 @@ def hash(
     download: bool = False,
     checkfile: Optional[str] = None,
     output_file: Optional[str] = None,
-    args: List[str] = None,
+    args: Optional[List[str]] = None,
 ) -> Union[None, str, bool, Dict[str, str], Dict[str, bool]]:
     """Produces a hashsum file for all the objects in the path.
 
@@ -701,11 +703,11 @@ def hash(
 def check(
     source: str,
     dest: str,
-    combined: str = None,
+    combined: Optional[str] = None,
     size_only: bool = False,
     download: bool = False,
     one_way: bool = False,
-    args: List[str] = None,
+    args: Optional[List[str]] = None,
 ) -> Tuple[bool, List[Tuple[str, str]]]:
     """Checks the files in the source and destination match.
 
@@ -780,8 +782,8 @@ def check(
 @__check_installed
 def version(
     check: bool = False,
-    args: List[str] = None,
-) -> Union[str, Tuple[str]]:
+    args: Optional[List[str]] = None,
+) -> Union[str, Tuple[str, Optional[str], Optional[str]]]:
     """Get the rclone version number.
 
     Args:
@@ -790,8 +792,9 @@ def version(
         args (List[str], optional): Optional additional list of flags. Defaults to None.
 
     Returns:
-        Union[str, Tuple[str, str, str]]: When check is False, the installed version. When check is True, the installed,
-            the latest and the latest beta version.
+        Union[str, Tuple[str, Optional[str], Optional[str]]]: When check is False, the installed version. When check
+            is True, the installed, the latest and the latest beta version. The last two are None if the online check
+            failed.
     """
     flags = utils.split_args(args)
 
@@ -826,10 +829,10 @@ def _rclone_transfer_operation(
     command_descr: str,
     ignore_existing: bool = False,
     show_progress: bool = True,
-    listener: Callable[[Dict], None] = None,
-    args=None,
-    pbar=None,
-):
+    listener: Optional[Callable[[Dict], None]] = None,
+    args: Optional[List[str]] = None,
+    pbar: Optional[Progress] = None,
+) -> None:
     """Executes the rclone transfer operation (e.g. copyto, move, ...) and displays the progress of every file.
 
     Args:
