@@ -1,0 +1,24 @@
+{
+    "name": "rclone_python",
+    "image": "mcr.microsoft.com/devcontainers/python:3",
+    // the rclone version of apt is outdated, so use the official install script like in CI
+    "onCreateCommand": "curl -fsSL https://rclone.org/install.sh | sudo bash",
+    "postCreateCommand": "pip install -r requirements.txt pytest black pyright pdoc setuptools",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "ms-python.black-formatter"
+            ],
+            "settings": {
+                // do not use a .venv folder that was created outside of the container
+                "python.defaultInterpreterPath": "/usr/local/bin/python",
+                "[python]": {
+                    "editor.defaultFormatter": "ms-python.black-formatter",
+                    "editor.formatOnSave": true
+                }
+            }
+        }
+    }
+}
