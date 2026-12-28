@@ -579,6 +579,44 @@ def delete(path: Union[str, Path], args: Optional[List[str]] = None) -> None:
 
 
 @__check_installed
+def rmdir(path: Union[str, Path], args: Optional[List[str]] = None) -> None:
+    """Delete an empty folder. Use rmdirs to also delete empty subfolders or purge to delete a folder with its contents.
+
+    Args:
+        path (Union[str, Path]): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional rclone flags, e.g. ["--dry-run"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed, e.g. because the folder is not empty.
+    """
+    utils.run_rclone_cmd(["rmdir", *utils.split_args(args), "--", path])
+
+
+@__check_installed
+def rmdirs(
+    path: Union[str, Path],
+    leave_root: bool = False,
+    args: Optional[List[str]] = None,
+) -> None:
+    """Delete all empty folders in a folder, including the folder itself if it is empty afterwards. Files and the
+    folders that contain them are kept.
+
+    Args:
+        path (Union[str, Path]): The path of the folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        leave_root (bool, optional): If True, keep the folder itself, even if it is empty.
+        args (List[str], optional): Additional rclone flags, e.g. ["--dry-run"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+    """
+    flags = utils.split_args(args)
+    if leave_root:
+        flags.append("--leave-root")
+
+    utils.run_rclone_cmd(["rmdirs", *flags, "--", path])
+
+
+@__check_installed
 def link(
     path: Union[str, Path],
     expire: Union[str, None] = None,

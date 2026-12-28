@@ -25,6 +25,8 @@ COMMANDS = {
     "ls_args": lambda value: rclone.ls("path", args=[f"--exclude={value}"]),
     "mkdir": rclone.mkdir,
     "purge": rclone.purge,
+    "rmdir": rclone.rmdir,
+    "rmdirs": rclone.rmdirs,
     "size": rclone.size,
     "tree": rclone.tree,
     "hash": lambda value: rclone.hash(HashTypes.md5, value),
