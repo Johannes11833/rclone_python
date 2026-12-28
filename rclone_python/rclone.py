@@ -588,6 +588,7 @@ def rmdir(path: Union[str, Path], args: Optional[List[str]] = None) -> None:
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed, e.g. because the folder is not empty.
+            Remotes without real folders, like S3, may ignore this instead.
     """
     utils.run_rclone_cmd(["rmdir", *utils.split_args(args), "--", path])
 
