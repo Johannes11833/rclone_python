@@ -140,8 +140,9 @@ def create_remote(
 ) -> None:
     """Creates a new remote with name, type and options.
 
-    If the remote uses OAuth, this opens the browser and waits until the login is completed. The questions that rclone
-    returns when using the flag "--non-interactive" are not supported.
+    If the remote uses OAuth, this opens the browser and waits until the login is completed. The link for the login is
+    also logged, in case that the browser can't be opened. The questions that rclone returns when using the flag
+    "--non-interactive" are not supported.
 
     Args:
         remote_name (str): Name of the new remote.
@@ -173,7 +174,7 @@ def create_remote(
             command.append(f"{key}={value}")
 
         # run the setup command
-        utils.run_rclone_cmd(command)
+        utils.run_rclone_cmd(command, stderr_listener=utils.log_login_link)
     else:
         raise Exception(
             f"A rclone remote with the name '{remote_name}' already exists!"
@@ -234,7 +235,8 @@ def update_remote(
     options = [f"{key}={value}" for key, value in kwargs.items()]
     utils.run_rclone_cmd(
         ["config", "update", *utils.split_args(args), "--"]
-        + [_strip_colon(remote_name), *options]
+        + [_strip_colon(remote_name), *options],
+        stderr_listener=utils.log_login_link,
     )
 
 

@@ -1,7 +1,9 @@
 import json
 import os
+import re
 import shlex
 import subprocess
+import threading
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 from rich.progress import Progress, TaskID, Task
 from pathlib import Path
@@ -135,21 +137,64 @@ def run_rclone_cmd(
     command: Sequence[Union[str, Path]],
     encoding: str = "utf-8",
     raise_errors: bool = True,
+    stderr_listener: Optional[Callable[[str], None]] = None,
 ) -> Tuple[int, str, str]:
     """Runs rclone with the given list of arguments and waits until it is completed.
     Paths should be placed after a "--" item, so that they are never interpreted as flags.
+    The stderr_listener is called with every line of stderr while rclone is still running.
 
     Returns:
         Tuple[int, str, str]: The exit code, stdout and stderr of rclone.
     """
     with start_rclone(command, encoding=encoding) as process:
-        stdout, stderr = process.communicate()
+        if stderr_listener is None:
+            stdout, stderr = process.communicate()
+        else:
+            stdout, stderr = _communicate_with_listener(process, stderr_listener)
 
     if process.returncode != 0 and raise_errors:
         command_str = " ".join(redact_command(command))
         raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
 
     return process.returncode, stdout, stderr
+
+
+def _communicate_with_listener(
+    process: subprocess.Popen, stderr_listener: Callable[[str], None]
+) -> Tuple[str, str]:
+    """Like process.communicate(), but calls the listener with every line of stderr as soon as it is available."""
+    assert process.stdout is not None and process.stderr is not None
+
+    # read stdout at the same time, as rclone would block if the buffer of one of the pipes is full
+    stdout: List[str] = []
+    reader = threading.Thread(
+        target=lambda pipe: stdout.append(pipe.read()),
+        args=(process.stdout,),
+        daemon=True,
+    )
+    reader.start()
+
+    stderr: List[str] = []
+    try:
+        for line in process.stderr:
+            stderr.append(line)
+            stderr_listener(line)
+        reader.join()
+    except BaseException:
+        # e.g. KeyboardInterrupt, do not leave rclone running in the background
+        process.kill()
+        raise
+
+    return "".join(stdout), "".join(stderr)
+
+
+def log_login_link(line: str) -> None:
+    """Logs the link that rclone outputs when it waits for the user to log in using OAuth."""
+    link = re.search(r"https?://\S+/auth\?state=\S+", line)
+    if link:
+        logger.info(
+            f"Waiting for the login. If no browser opens, go to:\n{link.group()}"
+        )
 
 
 def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
