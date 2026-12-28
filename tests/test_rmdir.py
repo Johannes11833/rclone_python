@@ -5,6 +5,12 @@ from rclone_python import rclone, utils
 @pytest.fixture
 def folder(tmp_path):
     # local folders are used, as S3 does not support empty folders
+    #
+    # data
+    # ├── a
+    # │   └── b         (empty)
+    # └── c
+    #     └── file.txt
     folder = tmp_path / "data"
     (folder / "a" / "b").mkdir(parents=True)
     (folder / "c").mkdir()
