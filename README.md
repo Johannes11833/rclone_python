@@ -71,6 +71,9 @@ All parameters are described in the [API reference](https://johannes11833.github
 | `check(source, dest)` | Compare the files of two folders |
 | **Remotes** | |
 | `create_remote(remote_name, remote_type)` | Create a new remote |
+| `update_remote(remote_name)` | Change options of a remote |
+| `delete_remote(remote_name)` | Delete a remote from the config, but keep its files |
+| `get_remote_config(remote_name)` | Get the type and options of a remote |
 | `get_remotes()` | List all remotes |
 | `check_remote_existing(remote_name)` | Check if a remote exists |
 | `about(path)` | Get the used and available storage |
@@ -124,7 +127,7 @@ Paths are passed to rclone as they are and are not interpreted by a shell. Howev
 When handling input from untrusted users:
 
 - **Choose the remote yourself** and only use the input for the path after it, e.g. `f"my_remote:{user_path}"`. rclone allows settings inside of a remote, some of which start programs (e.g. `:sftp,ssh="some_program":`).
-- **Never use the input for `args`** or as an option of `create_remote`, as some of them start programs as well (e.g. `--password-command`).
+- **Never use the input for `args`** or as an option of `create_remote` or `update_remote`, as some of them start programs as well (e.g. `--password-command`).
 
 Found a vulnerability? Please [report it privately](https://github.com/Johannes11833/rclone_python/security/advisories/new).
 

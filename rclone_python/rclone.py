@@ -135,15 +135,21 @@ def create_remote(
     remote_type: Union[str, RemoteTypes],
     client_id: Union[str, None] = None,
     client_secret: Union[str, None] = None,
+    args: Optional[List[str]] = None,
     **kwargs: Any,
 ) -> None:
     """Creates a new remote with name, type and options.
+
+    If the remote uses OAuth, this opens the browser and waits until the login is completed. The link for the login is
+    also logged, in case that the browser can't be opened. The questions that rclone returns when using the flag
+    "--non-interactive" are not supported.
 
     Args:
         remote_name (str): Name of the new remote.
         remote_type (Union[str, RemoteTypes]): The type of the remote (e.g. "onedrive", RemoteTypes.dropbox, ...)
         client_id (str, optional): OAuth Client Id.
         client_secret (str, optional): OAuth Client Secret.
+        args (List[str], optional): Additional rclone flags, e.g. ["--obscure"] if a password is passed in plain text.
         **kwargs: Additional options of the remote, as used by the "rclone config create" command.
 
     Raises:
@@ -155,28 +161,104 @@ def create_remote(
 
     if not check_remote_existing(remote_name):
         # set up the selected cloud
-        command = ["config", "create", "--", remote_name, remote_type]
+        command = ["config", "create", *utils.split_args(args), "--"]
+        command += [remote_name, remote_type]
 
-        if client_id and client_secret:
-            logger.info("Using the provided client id and client secret.")
-
+        if client_id:
             kwargs["client_id"] = client_id
+        if client_secret:
             kwargs["client_secret"] = client_secret
-        else:
-            logger.warning(
-                "The drive client id and the client secret have not been set. Using defaults."
-            )
 
         # add the options as key-value pairs
         for key, value in kwargs.items():
             command.append(f"{key}={value}")
 
         # run the setup command
-        utils.run_rclone_cmd(command)
+        utils.run_rclone_cmd(command, stderr_listener=utils.log_login_link)
     else:
         raise Exception(
             f"A rclone remote with the name '{remote_name}' already exists!"
         )
+
+
+@__check_installed
+def get_remote_config(remote_name: str) -> Dict[str, str]:
+    """Get the type and options of a remote from the config file.
+
+    The result can contain credentials. Passwords are only obscured by rclone, which can be reversed, so treat the
+    result as a secret.
+
+    Args:
+        remote_name (str): The name of the remote, with or without the trailing ':'.
+
+    Raises:
+        RcloneException: Raised when the remote is not in the config file or the rclone command does not succeed.
+
+    Returns:
+        Dict[str, str]: The options of the remote, e.g. {"type": "sftp", "host": "example.com"}.
+    """
+    name = _strip_colon(remote_name)
+    _, stdout, _ = utils.run_rclone_cmd(["config", "dump"])
+    remotes = json.loads(stdout)
+
+    if name not in remotes:
+        raise utils.RcloneException(
+            f"The remote '{name}' was not found",
+            "The rclone config file does not contain a remote with this name.",
+        )
+
+    return remotes[name]
+
+
+@__check_installed
+def update_remote(
+    remote_name: str,
+    args: Optional[List[str]] = None,
+    **kwargs: Any,
+) -> None:
+    """Change options of an existing remote. All other options keep their value.
+
+    If the remote uses OAuth, rclone also renews the login, which can open the browser. Use the option
+    config_refresh_token="false" to avoid this.
+
+    Args:
+        remote_name (str): The name of the remote, with or without the trailing ':'.
+        args (List[str], optional): Additional rclone flags, e.g. ["--obscure"].
+        **kwargs: The options to change, as used by the "rclone config update" command.
+
+    Raises:
+        RcloneException: Raised when the remote is not in the config file or the rclone command does not succeed.
+    """
+    # rclone has no helpful error message for unknown remotes
+    get_remote_config(remote_name)
+
+    options = [f"{key}={value}" for key, value in kwargs.items()]
+    utils.run_rclone_cmd(
+        ["config", "update", *utils.split_args(args), "--"]
+        + [_strip_colon(remote_name), *options],
+        stderr_listener=utils.log_login_link,
+    )
+
+
+@__check_installed
+def delete_remote(remote_name: str) -> None:
+    """Delete a remote from the config file. The files on the remote are not deleted.
+
+    Args:
+        remote_name (str): The name of the remote, with or without the trailing ':'.
+
+    Raises:
+        RcloneException: Raised when the remote is not in the config file or the rclone command does not succeed.
+    """
+    # rclone does not report an error for unknown remotes
+    get_remote_config(remote_name)
+
+    utils.run_rclone_cmd(["config", "delete", "--", _strip_colon(remote_name)])
+
+
+def _strip_colon(remote_name: str) -> str:
+    """Removes the trailing ':', as the config commands of rclone expect only the name."""
+    return remote_name[:-1] if remote_name.endswith(":") else remote_name
 
 
 @__check_installed

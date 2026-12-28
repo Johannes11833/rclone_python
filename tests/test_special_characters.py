@@ -39,6 +39,12 @@ COMMANDS = {
     "create_remote_option": lambda value: rclone.create_remote(
         "name", "local", description=value
     ),
+    "get_remote_config": rclone.get_remote_config,
+    "update_remote_name": lambda value: rclone.update_remote(value, description="a"),
+    "update_remote_option": lambda value: rclone.update_remote(
+        "existing", description=value
+    ),
+    "delete_remote": rclone.delete_remote,
     "copy_source": lambda value: rclone.copy(value, "out", show_progress=False),
     "copy_dest": lambda value: rclone.copy("path", value, show_progress=False),
     "copyto": lambda value: rclone.copyto(value, "out", show_progress=False),
@@ -50,10 +56,10 @@ COMMANDS = {
 
 @pytest.fixture(autouse=True)
 def isolated_folder(tmp_path, monkeypatch):
-    # run in an empty folder and with an empty config
+    # run in an empty folder and with a config that only contains a local remote
     monkeypatch.chdir(tmp_path)
     config_file = tmp_path / "rclone.conf"
-    config_file.touch()
+    config_file.write_text("[existing]\ntype = local\n")
     monkeypatch.setenv("RCLONE_CONFIG", str(config_file))
 
     (tmp_path / "path").mkdir()
