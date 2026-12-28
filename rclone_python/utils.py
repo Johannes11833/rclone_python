@@ -93,6 +93,21 @@ def get_base_command() -> List[str]:
     return base_command
 
 
+def redact_command(command: Sequence[Union[str, Path]]) -> List[str]:
+    """Hides the option values of config commands, as they can contain passwords or tokens.
+    The result must only be used for logs and error messages."""
+    items = [str(item) for item in command]
+    if items[:1] != ["config"] or "--" not in items:
+        return items
+
+    # the options are passed as key=value after the "--"
+    start = items.index("--") + 1
+    return items[:start] + [
+        f"{item.split('=', 1)[0]}=***" if "=" in item else item
+        for item in items[start:]
+    ]
+
+
 def start_rclone(command: Sequence[Union[str, Path]], **kwargs) -> subprocess.Popen:
     """Starts rclone with the given list of arguments and captures its output.
 
@@ -101,7 +116,7 @@ def start_rclone(command: Sequence[Union[str, Path]], **kwargs) -> subprocess.Po
     """
     full_command = get_base_command() + [str(item) for item in command]
 
-    logger.debug(f"Running command: {full_command}")
+    logger.debug(f"Running command: {get_base_command() + redact_command(command)}")
 
     if IS_WINDOWS:
         # do not open a console window when used in GUI applications
@@ -136,7 +151,7 @@ def run_rclone_cmd(
         stdout, stderr = process.communicate()
 
     if process.returncode != 0 and raise_errors:
-        command_str = " ".join(str(item) for item in command)
+        command_str = " ".join(redact_command(command))
         raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
 
     return process.returncode, stdout, stderr

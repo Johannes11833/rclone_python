@@ -20,7 +20,7 @@ All functions are part of `rclone_python.rclone`.
 |---|---|
 | **Transfer files** | [`copy`](rclone_python/rclone.html#copy), [`copyto`](rclone_python/rclone.html#copyto), [`move`](rclone_python/rclone.html#move), [`moveto`](rclone_python/rclone.html#moveto), [`sync`](rclone_python/rclone.html#sync) |
 | **Manage files** | [`ls`](rclone_python/rclone.html#ls), [`tree`](rclone_python/rclone.html#tree), [`cat`](rclone_python/rclone.html#cat), [`size`](rclone_python/rclone.html#size), [`mkdir`](rclone_python/rclone.html#mkdir), [`delete`](rclone_python/rclone.html#delete), [`purge`](rclone_python/rclone.html#purge), [`link`](rclone_python/rclone.html#link), [`hash`](rclone_python/rclone.html#hash), [`check`](rclone_python/rclone.html#check) |
-| **Remotes** | [`create_remote`](rclone_python/rclone.html#create_remote), [`get_remotes`](rclone_python/rclone.html#get_remotes), [`check_remote_existing`](rclone_python/rclone.html#check_remote_existing), [`about`](rclone_python/rclone.html#about) |
+| **Remotes** | [`create_remote`](rclone_python/rclone.html#create_remote), [`update_remote`](rclone_python/rclone.html#update_remote), [`delete_remote`](rclone_python/rclone.html#delete_remote), [`get_remote_config`](rclone_python/rclone.html#get_remote_config), [`get_remotes`](rclone_python/rclone.html#get_remotes), [`check_remote_existing`](rclone_python/rclone.html#check_remote_existing), [`about`](rclone_python/rclone.html#about) |
 | **rclone and settings** | [`is_installed`](rclone_python/rclone.html#is_installed), [`version`](rclone_python/rclone.html#version), [`set_config_file`](rclone_python/rclone.html#set_config_file), [`set_executable_file`](rclone_python/rclone.html#set_executable_file), [`set_log_level`](rclone_python/rclone.html#set_log_level) |
 
 ## Types and errors
@@ -50,6 +50,22 @@ rclone.create_remote(
 ```
 
 Many providers, like OneDrive or Google Drive, also support your own `client_id` and `client_secret`.
+
+### Change or delete a remote
+
+```python
+from rclone_python import rclone
+
+# only the given options are changed
+rclone.update_remote("my_s3", region="eu-west-1")
+
+# contains credentials, so do not log or share it
+config = rclone.get_remote_config("my_s3")
+print(config["region"])
+
+# only removes the remote from the config, its files are kept
+rclone.delete_remote("my_s3")
+```
 
 ### Customize the progress bar
 
