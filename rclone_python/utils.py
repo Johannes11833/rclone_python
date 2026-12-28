@@ -94,18 +94,13 @@ def get_base_command() -> List[str]:
 
 
 def redact_command(command: Sequence[Union[str, Path]]) -> List[str]:
-    """Hides the option values of config commands, as they can contain passwords or tokens.
+    """Hides the values of all key=value items of config commands, as they can contain passwords or tokens.
     The result must only be used for logs and error messages."""
     items = [str(item) for item in command]
-    if items[:1] != ["config"] or "--" not in items:
+    if items[:1] != ["config"]:
         return items
 
-    # the options are passed as key=value after the "--"
-    start = items.index("--") + 1
-    return items[:start] + [
-        f"{item.split('=', 1)[0]}=***" if "=" in item else item
-        for item in items[start:]
-    ]
+    return [f"{item.split('=', 1)[0]}=***" if "=" in item else item for item in items]
 
 
 def start_rclone(command: Sequence[Union[str, Path]], **kwargs) -> subprocess.Popen:

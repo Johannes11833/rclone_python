@@ -105,7 +105,8 @@ def test_option_values_are_not_exposed(caplog, monkeypatch):
     # otherwise caplog does not receive the messages
     monkeypatch.setattr(logger, "propagate", True)
     value = "my=secret value"
-    invalid = ["--invalid-flag"]
+    # flags can contain secrets as well
+    invalid = ["--invalid-flag=secret"]
 
     with caplog.at_level(logging.DEBUG, logger=logger.name):
         rclone.create_remote("third", "local", token=value)
