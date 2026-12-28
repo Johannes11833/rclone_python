@@ -138,19 +138,28 @@ def run_rclone_cmd(
     encoding: str = "utf-8",
     raise_errors: bool = True,
     stderr_listener: Optional[Callable[[str], None]] = None,
+    stdin: Optional[bytes] = None,
 ) -> Tuple[int, str, str]:
     """Runs rclone with the given list of arguments and waits until it is completed.
     Paths should be placed after a "--" item, so that they are never interpreted as flags.
-    The stderr_listener is called with every line of stderr while rclone is still running.
+    The stderr_listener is called with every line of stderr while rclone is still running. It is not used if stdin,
+    the data that is sent to rclone, is set.
 
     Returns:
         Tuple[int, str, str]: The exit code, stdout and stderr of rclone.
     """
-    with start_rclone(command, encoding=encoding) as process:
-        if stderr_listener is None:
-            stdout, stderr = process.communicate()
-        else:
-            stdout, stderr = _communicate_with_listener(process, stderr_listener)
+    if stdin is not None:
+        # without an encoding, as Windows would otherwise change the line endings of the data
+        with start_rclone(command, stdin=subprocess.PIPE) as process:
+            stdout, stderr = [
+                output.decode(encoding) for output in process.communicate(stdin)
+            ]
+    else:
+        with start_rclone(command, encoding=encoding) as process:
+            if stderr_listener is None:
+                stdout, stderr = process.communicate()
+            else:
+                stdout, stderr = _communicate_with_listener(process, stderr_listener)
 
     if process.returncode != 0 and raise_errors:
         command_str = " ".join(redact_command(command))
