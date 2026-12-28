@@ -463,11 +463,9 @@ def get_remotes() -> List[str]:
         List[str]: The names of the remotes, including the trailing ':'.
     """
     _, stdout, _ = utils.run_rclone_cmd(["listremotes"])
-    remotes = stdout.split()
-    if remotes is None:
-        remotes = []
 
-    return remotes
+    # one remote per line, the names can contain spaces
+    return stdout.splitlines()
 
 
 @__check_installed
