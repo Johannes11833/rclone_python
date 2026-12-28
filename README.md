@@ -65,6 +65,8 @@ All parameters are described in the [API reference](https://johannes11833.github
 | `size(path)` | Get the total size and number of files |
 | `mkdir(path)` | Create a folder |
 | `delete(path)` | Delete a file or all files in a folder, but keep the folders |
+| `rmdir(path)` | Delete an empty folder |
+| `rmdirs(path)` | Delete all empty folders in a folder |
 | `purge(path)` | Delete a folder and everything in it |
 | `link(path)` | Create or remove a public link |
 | `hash(hash, path)` | Generate or validate hashes |
