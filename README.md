@@ -62,6 +62,7 @@ All parameters are described in the [API reference](https://johannes11833.github
 | `ls(path)` | List files and folders with their properties |
 | `tree(path)` | Show the contents of a folder as a tree |
 | `cat(path)` | Read the contents of a file |
+| `rcat(path, content)` | Write text or bytes to a file |
 | `size(path)` | Get the total size and number of files |
 | `mkdir(path)` | Create a folder |
 | `delete(path)` | Delete a file or all files in a folder, but keep the folders |

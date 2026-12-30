@@ -319,6 +319,31 @@ def cat(
     return stdout
 
 
+@__check_installed
+def rcat(
+    path: Union[str, Path],
+    content: Union[str, bytes],
+    args: Optional[List[str]] = None,
+) -> None:
+    """Write text or bytes to a file, without the need for a local file. An existing file is overwritten and missing
+    folders are created.
+
+    The content has to fit into the memory and failed uploads are not retried. Use copyto for large files.
+
+    Args:
+        path (Union[str, Path]): The path of the file. Use 'remote_name:path_on_remote' for paths on a remote.
+        content (Union[str, bytes]): The new content of the file. Text is saved using UTF-8.
+        args (List[str], optional): Additional rclone flags, e.g. ["--dry-run"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed.
+    """
+    if isinstance(content, str):
+        content = content.encode("utf-8")
+
+    utils.run_rclone_cmd(["rcat", *utils.split_args(args), "--", path], stdin=content)
+
+
 def copy(
     in_path: Union[str, Path],
     out_path: Union[str, Path],

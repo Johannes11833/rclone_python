@@ -18,6 +18,8 @@ PAYLOADS = [
 COMMANDS = {
     "about": rclone.about,
     "cat": rclone.cat,
+    "rcat_path": lambda value: rclone.rcat(value, "some text"),
+    "rcat_content": lambda value: rclone.rcat("path/file.txt", value),
     "delete": rclone.delete,
     "link": rclone.link,
     "link_expire": lambda value: rclone.link("path", expire=value),
