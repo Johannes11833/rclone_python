@@ -4,6 +4,7 @@ import re
 from functools import wraps
 from shutil import which
 import tempfile
+import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, cast
 
 from rich.progress import Progress
@@ -352,6 +353,7 @@ def copy(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Copy a file or the contents of a folder into the destination folder.
 
@@ -365,12 +367,14 @@ def copy(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
-            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+        stop_event (threading.Event, optional): Set this event from another thread or the listener to stop the transfer.
+            Files that are already transferred are kept.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
+        TransferStopped: Raised when the transfer was stopped using the stop_event.
     """
     if args is None:
         args = []
@@ -385,6 +389,7 @@ def copy(
         listener=listener,
         args=args,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
 
@@ -396,6 +401,7 @@ def copyto(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Copy a file or the contents of a folder to the destination path.
 
@@ -410,12 +416,14 @@ def copyto(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
-            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+        stop_event (threading.Event, optional): Set this event from another thread or the listener to stop the transfer.
+            Files that are already transferred are kept.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
+        TransferStopped: Raised when the transfer was stopped using the stop_event.
     """
     if args is None:
         args = []
@@ -430,6 +438,7 @@ def copyto(
         listener=listener,
         args=args,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
 
@@ -441,6 +450,7 @@ def move(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Move a file or the contents of a folder into the destination folder.
 
@@ -454,12 +464,14 @@ def move(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
-            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+        stop_event (threading.Event, optional): Set this event from another thread or the listener to stop the transfer.
+            Files that are already transferred are kept.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
+        TransferStopped: Raised when the transfer was stopped using the stop_event.
     """
     if args is None:
         args = []
@@ -474,6 +486,7 @@ def move(
         listener=listener,
         args=args,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
 
@@ -485,6 +498,7 @@ def moveto(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Move a file or the contents of a folder to the destination path.
 
@@ -499,12 +513,14 @@ def moveto(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
-            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+        stop_event (threading.Event, optional): Set this event from another thread or the listener to stop the transfer.
+            Files that are already transferred are kept.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
+        TransferStopped: Raised when the transfer was stopped using the stop_event.
     """
     if args is None:
         args = []
@@ -519,6 +535,7 @@ def moveto(
         listener=listener,
         args=args,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
 
@@ -529,6 +546,7 @@ def sync(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Make the destination identical to the source, only the destination is changed.
 
@@ -542,12 +560,14 @@ def sync(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
-            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
+        stop_event (threading.Event, optional): Set this event from another thread or the listener to stop the transfer.
+            Files that are already transferred are kept.
 
     Raises:
         RcloneException: Raised when the rclone command does not succeed.
+        TransferStopped: Raised when the transfer was stopped using the stop_event.
     """
     if args is None:
         args = []
@@ -561,6 +581,7 @@ def sync(
         listener=listener,
         args=args,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
 
@@ -986,6 +1007,7 @@ def _rclone_transfer_operation(
     listener: Optional[Callable[[Dict], None]] = None,
     args: Optional[List[str]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> None:
     """Executes the rclone transfer operation (e.g. copyto, move, ...) and displays the progress of every file.
 
@@ -999,6 +1021,7 @@ def _rclone_transfer_operation(
         listener (Callable[[Dict], None], optional): An event-listener that is called with every update of rclone.
         args: List of additional arguments/ flags.
         pbar: a rich.Progress created under a parent live session
+        stop_event: stops the transfer when it is set
     """
     prog_title = f"{command_descr} [bold magenta]{utils.shorten_filepath(in_path, 20)}[/bold magenta] to [bold magenta]{utils.shorten_filepath(out_path, 20)}"
 
@@ -1017,6 +1040,7 @@ def _rclone_transfer_operation(
         listener=listener,
         show_progress=show_progress,
         pbar=pbar,
+        stop_event=stop_event,
     )
 
     if process.wait() == 0:

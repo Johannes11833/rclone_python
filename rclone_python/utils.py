@@ -36,6 +36,10 @@ class RcloneException(ChildProcessError):
         super().__init__(f"{description}. Error message: \n{error_msg}")
 
 
+class TransferStopped(Exception):
+    """Raised when a transfer was stopped using the stop_event."""
+
+
 # ---------------------------------------------------------------------------- #
 #                               General Functions                              #
 # ---------------------------------------------------------------------------- #
@@ -220,6 +224,20 @@ def stop_rclone(process: subprocess.Popen, timeout: float = 5) -> None:
         process.wait()
 
 
+def _stop_rclone_on_event(
+    process: subprocess.Popen, stop_event: threading.Event, timeout: float = 5
+) -> None:
+    """Waits until rclone has ended and stops it if the event is set. The output has to be read by another thread."""
+    while process.poll() is None:
+        if stop_event.wait(0.1):
+            process.terminate()
+            try:
+                process.wait(timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+            return
+
+
 def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
     in_path = str(in_path)
 
@@ -246,13 +264,23 @@ def rclone_progress(
     show_progress: bool = True,
     listener: Optional[Callable[[Dict], None]] = None,
     pbar: Optional[Progress] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> Tuple[subprocess.Popen, List[str]]:
     total_progress_id = None
     subprocesses: Dict[str, TaskID] = {}
     errors: List[str] = []
 
+    if stop_event is not None and stop_event.is_set():
+        raise TransferStopped("The transfer was stopped before it was started")
+
     process = start_rclone(command)
     assert process.stderr is not None  # always captured by start_rclone
+
+    if stop_event is not None:
+        # a thread is used, so that it also works while rclone does not output anything
+        threading.Thread(
+            target=_stop_rclone_on_event, args=(process, stop_event), daemon=True
+        ).start()
 
     if show_progress:
         if pbar is None:
@@ -299,6 +327,10 @@ def rclone_progress(
                 # hide all subprocesses
                 pbar.update(task_id=task_id, visible=False)
         pbar.stop()
+
+    # if the event was set too late, the transfer is completed and there is no error
+    if stop_event is not None and stop_event.is_set() and process.wait() != 0:
+        raise TransferStopped("The transfer was stopped")
 
     return process, errors
 
