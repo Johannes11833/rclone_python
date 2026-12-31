@@ -28,6 +28,7 @@ All functions are part of `rclone_python.rclone`.
 - [`RemoteTypes`](rclone_python/remote_types.html#RemoteTypes): the storage providers for `create_remote`
 - [`HashTypes`](rclone_python/hash_types.html#HashTypes): the algorithms for `hash`
 - [`RcloneException`](rclone_python/utils.html#RcloneException): raised when a rclone command fails
+- [`TransferStopped`](rclone_python/utils.html#TransferStopped): raised when a transfer was stopped using the `stop_event`
 
 ## Examples
 
@@ -97,6 +98,28 @@ Copying data to onedrive:data ━━━━━━╸━━━━━━━━━�
  ├─video2.mp4                 ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   5% 3.6 MB/s
  └─another.mp4                ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   4% 3.4 MB/s
 ```
+
+### Stop a transfer
+
+All transfer functions accept a `stop_event`. Set it from another thread to stop rclone, e.g. when a button is clicked.
+
+```python
+import threading
+from rclone_python import rclone
+from rclone_python.utils import TransferStopped
+
+stop_event = threading.Event()
+
+# stop after 10 seconds
+threading.Timer(10, stop_event.set).start()
+
+try:
+    rclone.copy("data", "onedrive:data", stop_event=stop_event)
+except TransferStopped:
+    print("The transfer was stopped")
+```
+
+Files that are already transferred are kept. With `move`, files that were not completely transferred stay in the source. On Windows, incomplete files can remain in the destination.
 
 ### Compare two folders
 
