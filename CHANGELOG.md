@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.29](https://github.com/Johannes11833/rclone_python/compare/v0.1.28...v0.1.29) (2026-12-30)
+
+
+### Features
+
+* add rcat to write text or bytes to a file ([#95](https://github.com/Johannes11833/rclone_python/issues/95)) ([e05c127](https://github.com/Johannes11833/rclone_python/commit/e05c127a6ff8a3bbc2776c882f8bf15ee7d9a61a))
+* add rmdir and rmdirs ([#94](https://github.com/Johannes11833/rclone_python/issues/94)) ([0aa2460](https://github.com/Johannes11833/rclone_python/commit/0aa2460b96fa3b65ecdcc8025e5fe41646276f47))
+* read, update and delete remotes ([#91](https://github.com/Johannes11833/rclone_python/issues/91)) ([42ba8ed](https://github.com/Johannes11833/rclone_python/commit/42ba8ed26d00851562f010ebda97cc48a4e6614e))
+
+
+### Bug Fixes
+
+* support remote names with spaces in get_remotes ([#92](https://github.com/Johannes11833/rclone_python/issues/92)) ([5f4bab0](https://github.com/Johannes11833/rclone_python/commit/5f4bab0c52e96596cb75090bd93fe7a46a7ca0d7))
+
 ## [0.1.28](https://github.com/Johannes11833/rclone_python/compare/v0.1.27...v0.1.28) (2026-12-25)
 
 
