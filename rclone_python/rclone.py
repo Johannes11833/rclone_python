@@ -365,6 +365,7 @@ def copy(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
 
@@ -409,6 +410,7 @@ def copyto(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
 
@@ -452,6 +454,7 @@ def move(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
 
@@ -496,6 +499,7 @@ def moveto(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
 
@@ -538,6 +542,7 @@ def sync(
         listener (Callable[[Dict], None], optional): Called with every progress update. The dictionary contains the
             keys "progress" (0 to 1), "sent", "total" (in bytes), "transfer_speed" (in bytes per second),
             "tasks" (a list with the progress of the individual files) and "rclone_output" (the raw stats of rclone).
+            Raise an exception in the listener to stop the transfer.
         args (List[str], optional): Additional rclone flags, e.g. ["--transfers 8"].
         pbar (rich.progress.Progress, optional): Use this progress bar instead of the default one.
 

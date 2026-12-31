@@ -206,6 +206,20 @@ def log_login_link(line: str) -> None:
         )
 
 
+def stop_rclone(process: subprocess.Popen, timeout: float = 5) -> None:
+    """Stops rclone and waits until it has ended. It gets some time to remove incomplete files, before it is killed."""
+    try:
+        process.terminate()
+        # also reads the remaining output, as rclone would block if the buffer of the pipes is full
+        process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        pass
+    finally:
+        # does nothing if rclone has already ended
+        process.kill()
+        process.wait()
+
+
 def shorten_filepath(in_path: Union[str, Path], max_length: int) -> str:
     in_path = str(in_path)
 
@@ -248,28 +262,35 @@ def rclone_progress(
     else:
         pbar = None
 
-    # rclone prints stats to stderr. each line is one update
-    for line in iter(process.stderr.readline, b""):
-        line = line.decode()
+    try:
+        # rclone prints stats to stderr. each line is one update
+        for line in iter(process.stderr.readline, b""):
+            line = line.decode()
 
-        valid, update_dict = extract_rclone_progress(line)
+            valid, update_dict = extract_rclone_progress(line)
 
-        if valid and update_dict is not None:
-            if pbar is not None and total_progress_id is not None:
-                update_tasks(pbar, total_progress_id, update_dict, subprocesses)
+            if valid and update_dict is not None:
+                if pbar is not None and total_progress_id is not None:
+                    update_tasks(pbar, total_progress_id, update_dict, subprocesses)
 
-            # call the listener
-            if listener:
-                listener(update_dict)
+                # call the listener
+                if listener:
+                    listener(update_dict)
 
-            logger.debug(line)
+                logger.debug(line)
 
-        else:
-            if update_dict is not None:
-                obj = update_dict.get("object", "")
-                msg = update_dict.get("msg", "<Error message missing>")
-                errors.append((obj + ": " if obj else "") + msg)
-                logger.warning(f"Rclone omitted an error: {update_dict}")
+            else:
+                if update_dict is not None:
+                    obj = update_dict.get("object", "")
+                    msg = update_dict.get("msg", "<Error message missing>")
+                    errors.append((obj + ": " if obj else "") + msg)
+                    logger.warning(f"Rclone omitted an error: {update_dict}")
+    except BaseException:
+        # raised by the listener or a KeyboardInterrupt, do not leave rclone running in the background
+        stop_rclone(process)
+        if pbar is not None:
+            pbar.stop()
+        raise
 
     if pbar is not None and total_progress_id is not None:
         if process.wait() == 0:

@@ -98,6 +98,34 @@ Copying data to onedrive:data ━━━━━━╸━━━━━━━━━�
  └─another.mp4                ━╸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   4% 3.4 MB/s
 ```
 
+### Stop a transfer
+
+Raise an exception in the `listener` to stop rclone. Files that are already transferred are kept. With `move`, files that were not completely transferred stay in the source.
+
+```python
+import threading
+from rclone_python import rclone
+
+
+class TransferStopped(Exception):
+    pass
+
+
+# call stop.set() to stop the transfer, e.g. when a button is clicked
+stop = threading.Event()
+
+
+def on_update(update):
+    if stop.is_set():
+        raise TransferStopped
+
+
+try:
+    rclone.copy("data", "onedrive:data", listener=on_update)
+except TransferStopped:
+    print("The transfer was stopped")
+```
+
 ### Compare two folders
 
 ```python
