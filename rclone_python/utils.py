@@ -4,6 +4,7 @@ import re
 import shlex
 import subprocess
 import threading
+from enum import IntEnum
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 from rich.progress import Progress, TaskID, Task
 from pathlib import Path
@@ -22,17 +23,51 @@ from rich.progress import (
 IS_WINDOWS = os.name == "nt"
 
 
+class ExitCode(IntEnum):
+    """The exit codes of the latest rclone version, which describe why a command failed.
+
+    Older versions of rclone use the codes 1 and 2 the other way around.
+    The codes are documented here: https://rclone.org/docs/#exit-code
+    """
+
+    UNCATEGORIZED_ERROR = 1
+    """Any error that has no other exit code."""
+    USAGE_ERROR = 2
+    """The command is invalid, e.g. because of an unknown flag."""
+    DIR_NOT_FOUND = 3
+    """The source or destination folder was not found."""
+    FILE_NOT_FOUND = 4
+    """The source or destination file was not found."""
+    RETRY_ERROR = 5
+    """A temporary error, trying again may help."""
+    NO_RETRY_ERROR = 6
+    """An error of an operation that can't or should not be tried again."""
+    FATAL_ERROR = 7
+    """A serious error that trying again will not fix, e.g. a suspended account."""
+    TRANSFER_EXCEEDED = 8
+    """The limit set by --max-transfer was reached."""
+    NO_FILES_TRANSFERRED = 9
+    """The command succeeded, but no files were transferred. Only used with --error-on-no-transfer."""
+    DURATION_EXCEEDED = 10
+    """The limit set by --max-duration was reached."""
+
+
 class RcloneException(ChildProcessError):
     """Raised when a rclone command does not succeed.
 
     Attributes:
         description (str): Describes which operation failed.
         error_msg (str): The error message of rclone.
+        exit_code (int, optional): The exit code of rclone, which can be compared with ExitCode. None if the error was
+            not reported by rclone, e.g. because it could not be started.
     """
 
-    def __init__(self, description: str, error_msg: str):
+    def __init__(
+        self, description: str, error_msg: str, exit_code: Optional[int] = None
+    ):
         self.description = description
         self.error_msg = error_msg
+        self.exit_code = exit_code
         super().__init__(f"{description}. Error message: \n{error_msg}")
 
 
@@ -167,7 +202,9 @@ def run_rclone_cmd(
 
     if process.returncode != 0 and raise_errors:
         command_str = " ".join(redact_command(command))
-        raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
+        raise RcloneException(
+            f'Rclone "{command_str}" command failed', stderr, process.returncode
+        )
 
     return process.returncode, stdout, stderr
 

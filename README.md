@@ -19,7 +19,7 @@ Use [rclone](https://rclone.org/) from Python: copy, sync and manage files on mo
 
 ## Installation 💾
 
-1. [Install rclone](https://rclone.org/install/).
+1. [Install rclone](https://rclone.org/install/). This package targets the latest version.
 2. Install this package:
 
 ```shell

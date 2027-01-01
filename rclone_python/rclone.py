@@ -849,6 +849,7 @@ def hash(
         raise utils.RcloneException(
             f'hashsum command failed on path "{path}" with hash="{hash}"',
             stderr,
+            returncode,
         )
 
     if output_file is None:
@@ -941,6 +942,7 @@ def check(
         raise utils.RcloneException(
             f'check command failed on source: "{source}" dest: "{dest}"',
             stderr,
+            returncode,
         )
     out = [
         # the file holds the symbol followed by a space and then the filepath
@@ -1049,4 +1051,5 @@ def _rclone_transfer_operation(
         raise utils.RcloneException(
             description=f"{command_descr} from {in_path} to {out_path} failed",
             error_msg="\n".join(errors),
+            exit_code=process.returncode,
         )
