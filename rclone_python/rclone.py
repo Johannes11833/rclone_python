@@ -742,6 +742,82 @@ def ls(
 
 
 @__check_installed
+def stat(
+    path: Union[str, Path],
+    args: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Get the properties of a single file or folder. Use ls to list the contents of a folder instead.
+
+    Args:
+        path (Union[str, Path]): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional global rclone flags, e.g. ["--low-level-retries 1"].
+
+    Raises:
+        RcloneException: Raised when the rclone command does not succeed. If the path does not exist, the exit_code is
+            ExitCode.DIR_NOT_FOUND.
+
+    Returns:
+        Dict[str, Any]: The properties of the item, e.g. "Path", "Name", "Size" (in bytes, -1 if unknown), "ModTime"
+            and "IsDir". Some remotes do not store the modification time of folders, "ModTime" is the current time then.
+    """
+    parent, name, is_local = utils.split_path(path)
+    flags = utils.split_args(args)
+    if is_local:
+        # otherwise, symbolic links are not found
+        flags.append("--copy-links")
+
+    # "lsjson --stat" is not used, as it also succeeds for missing folders on bucket-based remotes like S3
+    options = json.dumps({"fs": parent, "remote": name})
+    returncode, stdout, stderr = utils.run_rclone_cmd(
+        ["rc", "--loopback", *flags, "--json", options, "--", "operations/stat"],
+        raise_errors=False,
+    )
+
+    item = json.loads(stdout)["item"] if returncode == 0 else None
+    if item is not None:
+        return item
+
+    # the path can't exist if its parent is a file
+    if returncode == 0 or "is a file not a directory" in stderr:
+        returncode = utils.ExitCode.DIR_NOT_FOUND
+        stderr = stderr or "The path does not exist."
+
+    raise utils.RcloneException(
+        f"Failed to get the properties of {path}", stderr, int(returncode)
+    )
+
+
+@__check_installed
+def exists(path: Union[str, Path], args: Optional[List[str]] = None) -> bool:
+    """Check if a file or folder exists.
+
+    Remotes like S3 can't store empty folders, so a folder only exists there while it contains files.
+
+    Args:
+        path (Union[str, Path]): The path of the file or folder. Use 'remote_name:path_on_remote' for paths on a remote.
+        args (List[str], optional): Additional global rclone flags, e.g. ["--low-level-retries 1"].
+
+    Raises:
+        RcloneException: Raised when it can't be checked if the path exists, e.g. because there is no connection or the
+            remote is not configured.
+
+    Returns:
+        bool: True if the path exists, False otherwise.
+    """
+    try:
+        stat(path, args=args)
+    except utils.RcloneException as e:
+        if e.exit_code in (
+            utils.ExitCode.DIR_NOT_FOUND,
+            utils.ExitCode.FILE_NOT_FOUND,
+        ):
+            return False
+        raise
+
+    return True
+
+
+@__check_installed
 def size(
     path: Union[str, Path],
     args: Optional[List[str]] = None,

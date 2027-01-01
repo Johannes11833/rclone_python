@@ -122,6 +122,34 @@ def split_args(args: Optional[List[str]], windows: bool = IS_WINDOWS) -> List[st
     return list(lexer)
 
 
+def split_path(
+    path: Union[str, Path], windows: bool = IS_WINDOWS
+) -> Tuple[str, str, bool]:
+    """Splits a path into its parent folder and its name. The name is empty for the root of a remote or file system.
+
+    Returns:
+        Tuple[str, str, bool]: The parent folder, the name and if it is a local path.
+    """
+    path = str(path)
+
+    # "name:" or a connection string like ":s3,endpoint='http://localhost:9000':", which can contain quoted values
+    remote = re.match(
+        r"""[:]?[^:/\\,"']+(,("[^"]*"|'[^']*'|[^:"'])*)?:""",
+        path,
+    )
+    # a single letter is a drive on Windows
+    if remote is None or (windows and re.match(r"[A-Za-z]:", path)):
+        parent, name = os.path.split(os.path.abspath(path))
+        return parent, name, True
+
+    name = path[remote.end() :].rstrip("/").rpartition("/")[2]
+    if name in ("", ".", ".."):
+        return path, "", False
+
+    parent = path[: len(path.rstrip("/")) - len(name)]
+    return parent, name, False
+
+
 def get_base_command() -> List[str]:
     """Returns the start of every rclone command: the executable and, if set by the user, the config file."""
     config = Config()
