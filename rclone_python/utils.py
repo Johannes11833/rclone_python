@@ -4,6 +4,7 @@ import re
 import shlex
 import subprocess
 import threading
+from enum import IntEnum
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 from rich.progress import Progress, TaskID, Task
 from pathlib import Path
@@ -22,17 +23,39 @@ from rich.progress import (
 IS_WINDOWS = os.name == "nt"
 
 
+class ExitCode(IntEnum):
+    """The exit codes of rclone that describe why a command failed.
+
+    The codes 1 and 2 (usage errors and all other errors) are not included, as older versions of rclone use them the
+    other way around. All codes are listed here: https://rclone.org/docs/#exit-code
+    """
+
+    DIR_NOT_FOUND = 3
+    FILE_NOT_FOUND = 4
+    RETRY_ERROR = 5
+    NO_RETRY_ERROR = 6
+    FATAL_ERROR = 7
+    TRANSFER_EXCEEDED = 8
+    NO_FILES_TRANSFERRED = 9
+    DURATION_EXCEEDED = 10
+
+
 class RcloneException(ChildProcessError):
     """Raised when a rclone command does not succeed.
 
     Attributes:
         description (str): Describes which operation failed.
         error_msg (str): The error message of rclone.
+        exit_code (int, optional): The exit code of rclone, which can be compared with ExitCode. None if the error was
+            not reported by rclone, e.g. because it could not be started.
     """
 
-    def __init__(self, description: str, error_msg: str):
+    def __init__(
+        self, description: str, error_msg: str, exit_code: Optional[int] = None
+    ):
         self.description = description
         self.error_msg = error_msg
+        self.exit_code = exit_code
         super().__init__(f"{description}. Error message: \n{error_msg}")
 
 
@@ -167,7 +190,9 @@ def run_rclone_cmd(
 
     if process.returncode != 0 and raise_errors:
         command_str = " ".join(redact_command(command))
-        raise RcloneException(f'Rclone "{command_str}" command failed', stderr)
+        raise RcloneException(
+            f'Rclone "{command_str}" command failed', stderr, process.returncode
+        )
 
     return process.returncode, stdout, stderr
 

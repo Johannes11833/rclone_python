@@ -28,6 +28,7 @@ All functions are part of `rclone_python.rclone`.
 - [`RemoteTypes`](rclone_python/remote_types.html#RemoteTypes): the storage providers for `create_remote`
 - [`HashTypes`](rclone_python/hash_types.html#HashTypes): the algorithms for `hash`
 - [`RcloneException`](rclone_python/utils.html#RcloneException): raised when a rclone command fails
+- [`ExitCode`](rclone_python/utils.html#ExitCode): the reason why a command failed, for `RcloneException.exit_code`
 - [`TransferStopped`](rclone_python/utils.html#TransferStopped): raised when a transfer was stopped using the `stop_event`
 
 ## Examples
@@ -153,13 +154,15 @@ hashes = rclone.hash(HashTypes.sha1, "onedrive:data")
 
 ```python
 from rclone_python import rclone
-from rclone_python.utils import RcloneException
+from rclone_python.utils import ExitCode, RcloneException
 
 try:
     rclone.copy("does_not_exist", "onedrive:data")
 except RcloneException as e:
     print(e.description)
     print(e.error_msg)  # the error message of rclone
+    if e.exit_code == ExitCode.DIR_NOT_FOUND:
+        print("The folder does not exist")
 ```
 
 ### Change the settings
