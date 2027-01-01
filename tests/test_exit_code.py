@@ -43,12 +43,18 @@ def test_no_files_transferred(tmp_path):
     ],
     ids=["ls", "check"],
 )
-def test_invalid_flag(tmp_path, command):
+def test_usage_error(tmp_path, command):
     with pytest.raises(RcloneException) as e:
         command(tmp_path)
 
-    # the code for usage errors depends on the version of rclone
-    assert e.value.exit_code in (1, 2)
+    assert e.value.exit_code == ExitCode.USAGE_ERROR
+
+
+def test_uncategorized_error():
+    with pytest.raises(RcloneException) as e:
+        rclone.ls("this_remote_does_not_exist:")
+
+    assert e.value.exit_code == ExitCode.UNCATEGORIZED_ERROR
 
 
 def test_rclone_not_started(monkeypatch, tmp_path):

@@ -24,20 +24,32 @@ IS_WINDOWS = os.name == "nt"
 
 
 class ExitCode(IntEnum):
-    """The exit codes of rclone that describe why a command failed.
+    """The exit codes of the latest rclone version, which describe why a command failed.
 
-    The codes 1 and 2 (usage errors and all other errors) are not included, as older versions of rclone use them the
-    other way around. All codes are listed here: https://rclone.org/docs/#exit-code
+    Older versions of rclone use the codes 1 and 2 the other way around.
+    The codes are documented here: https://rclone.org/docs/#exit-code
     """
 
+    UNCATEGORIZED_ERROR = 1
+    """Any error that has no other exit code."""
+    USAGE_ERROR = 2
+    """The command is invalid, e.g. because of an unknown flag."""
     DIR_NOT_FOUND = 3
+    """The source or destination folder was not found."""
     FILE_NOT_FOUND = 4
+    """The source or destination file was not found."""
     RETRY_ERROR = 5
+    """A temporary error, trying again may help."""
     NO_RETRY_ERROR = 6
+    """An error of an operation that can't or should not be tried again."""
     FATAL_ERROR = 7
+    """A serious error that trying again will not fix, e.g. a suspended account."""
     TRANSFER_EXCEEDED = 8
+    """The limit set by --max-transfer was reached."""
     NO_FILES_TRANSFERRED = 9
+    """The command succeeded, but no files were transferred. Only used with --error-on-no-transfer."""
     DURATION_EXCEEDED = 10
+    """The limit set by --max-duration was reached."""
 
 
 class RcloneException(ChildProcessError):
