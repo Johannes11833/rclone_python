@@ -60,6 +60,8 @@ All parameters are described in the [API reference](https://johannes11833.github
 | `sync(src_path, dest_path)` | Make the destination identical to the source. **Deletes** other files in the destination |
 | **Manage files** | |
 | `ls(path)` | List files and folders with their properties |
+| `stat(path)` | Get the properties of a single file or folder |
+| `exists(path)` | Check if a file or folder exists |
 | `tree(path)` | Show the contents of a folder as a tree |
 | `cat(path)` | Read the contents of a file |
 | `rcat(path, content)` | Write text or bytes to a file |

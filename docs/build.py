@@ -43,7 +43,7 @@ if __name__ == "__main__":
     # only show the parts that are relevant for users
     submodules = ["rclone", "hash_types", "remote_types", "utils"]
     setattr(rclone_python, "__all__", submodules)
-    setattr(utils, "__all__", ["RcloneException"])
+    setattr(utils, "__all__", ["RcloneException", "ExitCode", "TransferStopped"])
     modules = ["rclone_python", "!rclone_python.logs", "!rclone_python.scripts"]
 
     pdoc.render.configure(
