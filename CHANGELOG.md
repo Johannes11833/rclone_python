@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.30](https://github.com/Johannes11833/rclone_python/compare/v0.1.29...v0.1.30) (2027-01-01)
+
+
+### Features
+
+* add stop_event to stop a transfer ([#96](https://github.com/Johannes11833/rclone_python/issues/96)) ([350f631](https://github.com/Johannes11833/rclone_python/commit/350f63119c801685bebaf26399817043f88f77cd))
+* add the exit code to RcloneException ([#99](https://github.com/Johannes11833/rclone_python/issues/99)) ([866f783](https://github.com/Johannes11833/rclone_python/commit/866f783f968f5053cdeda92503f0bc9027415fc0))
+
 ## [0.1.29](https://github.com/Johannes11833/rclone_python/compare/v0.1.28...v0.1.29) (2026-12-30)
 
 
